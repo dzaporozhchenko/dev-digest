@@ -72,3 +72,24 @@ describe("SkillDrawer — untrusted skill body", () => {
     expect((window as { __pwned?: boolean }).__pwned).toBeUndefined();
   });
 });
+
+describe("SkillDrawer — third-party notice", () => {
+  const renderWith = (source: SkillDetail["source"]) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={{ skills: messages }}>
+        <ToastProvider>
+          <SkillDrawer skill={{ ...skill, body: "# Rules", source }} onClose={() => {}} />
+        </ToastProvider>
+      </NextIntlClientProvider>,
+    );
+
+  it.each(["imported_file", "imported_url", "community"] as const)("warns for %s skills", (source) => {
+    renderWith(source);
+    expect(screen.getByText(/someone else's instructions/)).toBeInTheDocument();
+  });
+
+  it.each(["manual", "extracted"] as const)("does not warn for %s skills", (source) => {
+    renderWith(source);
+    expect(screen.queryByText(/someone else's instructions/)).not.toBeInTheDocument();
+  });
+});
