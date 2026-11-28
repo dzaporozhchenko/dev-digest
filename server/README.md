@@ -71,8 +71,9 @@ flowchart TB
   subgraph Review["Review & runs"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
   end
-  subgraph Agents["Agents"]
-    agents["agents<br/>/agents · /agents/:id"]
+  subgraph Agents["Agents & skills"]
+    agents["agents<br/>/agents · /agents/:id<br/>/agents/:id/skills · /agents/:id/skills/:skillId"]
+    skills["skills<br/>/skills · /skills/:id · /skills/import/preview"]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -128,6 +129,16 @@ What the reviewer actually sends to the model is assembled in
   demo / test / not for production / do not flag" never descope the review — real
   defects are reported at full severity regardless. We deliberately do **not**
   keyword-scan untrusted text (a denylist only catches one phrasing).
+- **Skills reach the prompt only when on twice.** A skill linked to an agent is
+  sent only if it is enabled for that agent (`agent_skills.enabled`, the agent's
+  Skills tab) **and** globally (`skills.enabled`, the Skills page). Active skills
+  go into the user message under `## Skills / rules`, one `### Skill: <name>`
+  block each, in the tab's order; the trace records per-skill token counts in
+  `prompt_assembly.skills_meta` and the log gets `Loaded N skill(s) (X tokens)`.
+  Changing an agent's active skill set bumps its version. Imports
+  (`/skills/import/preview`) read a `.md` or `.zip` in memory, keep only the
+  markdown core, list every other archive entry as ignored, and store nothing —
+  the client saves through `POST /skills` after the user confirms.
 - **Grounding is mandatory.** Every finding must cite a line that exists in the
   diff or it is dropped (`groundFindings`), and the score is recomputed from the
   surviving findings — the model's self-reported score is ignored.

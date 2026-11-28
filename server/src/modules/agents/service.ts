@@ -1,14 +1,16 @@
 import type { Container } from '../../platform/container.js';
 import type {
   Agent,
-  AgentSkillLink,
+  AgentSkill,
   AgentVersion,
   CiFailOn,
   ModelInfo,
   Provider,
   ReviewStrategy,
+  SkillType,
 } from '@devdigest/shared';
-import { AgentsRepository } from './repository.js';
+import { NotFoundError, ValidationError } from '../../platform/errors.js';
+import { AgentsRepository, type SkillLinkInput } from './repository.js';
 import { toAgentDto, toAgentVersionDto } from './helpers.js';
 
 /**
@@ -56,8 +58,11 @@ export class AgentsService {
   }
 
   async list(workspaceId: string): Promise<Agent[]> {
-    const rows = await this.repo.list(workspaceId);
-    return rows.map(toAgentDto);
+    const [rows, counts] = await Promise.all([
+      this.repo.list(workspaceId),
+      this.repo.activeSkillCounts(workspaceId),
+    ]);
+    return rows.map((r) => ({ ...toAgentDto(r), skill_count: counts.get(r.id) ?? 0 }));
   }
 
   async get(workspaceId: string, id: string): Promise<Agent | undefined> {
@@ -135,24 +140,40 @@ export class AgentsService {
     return row ? toAgentVersionDto(row) : undefined;
   }
 
-  /** Linked skills for an agent as AgentSkillLink[] (ordered). */
-  async skillLinks(agentId: string): Promise<AgentSkillLink[]> {
+  /**
+   * Linked skills for an agent (ordered). AgentSkill is a superset of the older
+   * AgentSkillLink shape, so existing callers keep working.
+   */
+  async skillLinks(agentId: string): Promise<AgentSkill[]> {
     const links = await this.repo.linkedSkills(agentId);
-    return links.map((l) => ({ agent_id: agentId, skill_id: l.skill.id, order: l.order }));
+    return links.map((l) => ({
+      agent_id: agentId,
+      skill_id: l.skill.id,
+      order: l.order,
+      enabled: l.enabled,
+      name: l.skill.name,
+      description: l.skill.description,
+      type: l.skill.type as SkillType,
+      skill_enabled: l.skill.enabled,
+    }));
   }
 
   /**
-   * Set / reorder the agent's linked skills. If `skillIds` is provided, replaces
-   * the whole set in that order. Returns the resulting ordered links.
+   * Replace the agent's whole skill set in the given order (order = index), with
+   * a per-agent on/off for each. Bumps the agent version when the set that
+   * reaches the prompt changes.
    */
   async setSkills(
     workspaceId: string,
     agentId: string,
-    skillIds: string[],
-  ): Promise<AgentSkillLink[] | undefined> {
+    links: SkillLinkInput[],
+  ): Promise<AgentSkill[] | undefined> {
     const agent = await this.repo.getById(workspaceId, agentId);
     if (!agent) return undefined;
-    await this.repo.setSkills(agentId, skillIds);
+    const ids = links.map((l) => l.skillId);
+    if (new Set(ids).size !== ids.length) throw new ValidationError('A skill is listed twice');
+    await this.assertSkillsInWorkspace(workspaceId, ids);
+    await this.withVersionBump(workspaceId, agentId, () => this.repo.setSkills(agentId, links));
     return this.skillLinks(agentId);
   }
 
@@ -162,13 +183,65 @@ export class AgentsService {
     agentId: string,
     skillId: string,
     order?: number,
-  ): Promise<AgentSkillLink[] | undefined> {
+  ): Promise<AgentSkill[] | undefined> {
     const agent = await this.repo.getById(workspaceId, agentId);
     if (!agent) return undefined;
+    await this.assertSkillsInWorkspace(workspaceId, [skillId]);
     const existing = await this.repo.linkedSkills(agentId);
     const resolvedOrder = order ?? existing.length;
-    await this.repo.linkSkill(agentId, skillId, resolvedOrder);
+    await this.withVersionBump(workspaceId, agentId, () =>
+      this.repo.linkSkill(agentId, skillId, resolvedOrder),
+    );
     return this.skillLinks(agentId);
+  }
+
+  /** Turn one linked skill on/off for this agent only. */
+  async setSkillEnabled(
+    workspaceId: string,
+    agentId: string,
+    skillId: string,
+    enabled: boolean,
+  ): Promise<AgentSkill[] | undefined> {
+    const agent = await this.repo.getById(workspaceId, agentId);
+    if (!agent) return undefined;
+    let found = false;
+    await this.withVersionBump(workspaceId, agentId, async () => {
+      found = await this.repo.setLinkEnabled(agentId, skillId, enabled);
+    });
+    if (!found) throw new NotFoundError('Skill is not linked to this agent');
+    return this.skillLinks(agentId);
+  }
+
+  /** Detach a skill from the agent. */
+  async unlinkSkill(
+    workspaceId: string,
+    agentId: string,
+    skillId: string,
+  ): Promise<AgentSkill[] | undefined> {
+    const agent = await this.repo.getById(workspaceId, agentId);
+    if (!agent) return undefined;
+    await this.withVersionBump(workspaceId, agentId, () =>
+      this.repo.unlinkSkill(agentId, skillId),
+    );
+    return this.skillLinks(agentId);
+  }
+
+  private async assertSkillsInWorkspace(workspaceId: string, ids: string[]): Promise<void> {
+    const found = await this.repo.skillIdsInWorkspace(workspaceId, ids);
+    const missing = ids.filter((id) => !found.has(id));
+    if (missing.length > 0) throw new NotFoundError('Skill not found', { skill_ids: missing });
+  }
+
+  /** Run a link mutation; bump the agent version if the active skill list changed. */
+  private async withVersionBump(
+    workspaceId: string,
+    agentId: string,
+    mutate: () => Promise<void>,
+  ): Promise<void> {
+    const before = (await this.repo.skillIdsForAgent(agentId)).join(',');
+    await mutate();
+    const after = (await this.repo.skillIdsForAgent(agentId)).join(',');
+    if (before !== after) await this.repo.bumpVersion(workspaceId, agentId);
   }
 
   /**

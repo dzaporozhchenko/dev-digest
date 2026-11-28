@@ -1,0 +1,52 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  stack: { display: "flex", flexDirection: "column", gap: 18 } satisfies CSSProperties,
+  metaRow: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
+  muted: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    fontSize: 12.5,
+    color: "var(--text-muted)",
+  } satisfies CSSProperties,
+  toggle: {
+    marginLeft: "auto",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  notice: {
+    display: "flex",
+    gap: 10,
+    padding: "10px 12px",
+    borderRadius: 8,
+    border: "1px solid var(--warn)",
+    background: "var(--warn-bg)",
+    fontSize: 13,
+    lineHeight: 1.45,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  noticeIcon: { color: "var(--warn)", flexShrink: 0, marginTop: 2 } satisfies CSSProperties,
+  label: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.05em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    marginBottom: 6,
+  } satisfies CSSProperties,
+  description: { fontSize: 14, lineHeight: 1.5 } satisfies CSSProperties,
+  body: {
+    padding: "12px 16px",
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--bg-elevated)",
+    fontSize: 14,
+    lineHeight: 1.55,
+  } satisfies CSSProperties,
+  actions: { display: "flex", gap: 10 } satisfies CSSProperties,
+} as const;

@@ -26,3 +26,20 @@ export function formatSeconds(ms: number): string {
 export function formatTokens(tokensIn: number, tokensOut: number): string {
   return `${(tokensIn / 1000).toFixed(0)}k→${(tokensOut / 1000).toFixed(1)}k`;
 }
+
+/**
+ * Props for the Skills prompt block's attribution: "N skills · +X tokens" with
+ * a per-skill breakdown on hover. Empty when the run recorded no skills meta
+ * (older traces, or no skill enabled).
+ */
+export function skillsMetaProps(
+  meta: { name: string; tokens: number }[] | null | undefined,
+  format: (count: number, tokens: string) => string,
+): { meta?: string; title?: string } {
+  if (!meta || meta.length === 0) return {};
+  const total = meta.reduce((n, m) => n + m.tokens, 0);
+  return {
+    meta: format(meta.length, total.toLocaleString("en-US")),
+    title: meta.map((m) => `${m.name}: ${m.tokens.toLocaleString("en-US")}`).join("\n"),
+  };
+}

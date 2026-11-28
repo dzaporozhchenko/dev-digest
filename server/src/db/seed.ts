@@ -6,7 +6,10 @@ import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
   PERFORMANCE_REVIEWER_PROMPT,
+  TEST_QUALITY_REVIEWER_PROMPT,
+  API_CONTRACT_REVIEWER_PROMPT,
 } from './seed-prompts.js';
+import { API_CONTRACT_SKILLS, TEST_QUALITY_SKILLS, type SeedSkill } from './seed-skills.js';
 
 /** Default provider/model for the built-in reviewer agents. */
 const DEFAULT_PROVIDER = 'openrouter' as const;
@@ -18,11 +21,13 @@ const DEFAULT_MODEL = 'deepseek/deepseek-v4-flash';
  *
  * Seeds: default workspace + system user + membership, default settings,
  * demo repo (acme/payments-api), PR #482 with files/commits, a sample review
- * with a few findings, and the three built-in agents (General + Security +
- * Performance), all on the default openrouter/deepseek-v4-flash provider+model.
+ * with a few findings, the five built-in agents (General, Security, Performance,
+ * Test Quality, API Contract), all on the default openrouter/deepseek-v4-flash
+ * provider+model, and the built-in skills (./seed-skills.ts) linked in order to
+ * the two skill-driven agents.
  *
- * Later milestones populate the other tables (skills, conventions, memory, eval,
- * …) once their features are built — they start empty here.
+ * Later milestones populate the other tables (conventions, memory, eval, …) once
+ * their features are built — they start empty here.
  */
 
 export const DEFAULT_WORKSPACE_NAME = 'default';
@@ -211,16 +216,82 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       version: 1,
       createdBy: userId,
     },
+    {
+      workspaceId,
+      name: 'Test Quality Reviewer',
+      description:
+        'Reviews test quality: uncovered branches, missed corner cases, over-mocking, flaky tests.',
+      provider: DEFAULT_PROVIDER,
+      model: DEFAULT_MODEL,
+      systemPrompt: TEST_QUALITY_REVIEWER_PROMPT,
+      enabled: true,
+      version: 1,
+      createdBy: userId,
+    },
+    {
+      workspaceId,
+      name: 'API Contract Reviewer',
+      description: 'Catches breaking changes to routes, request/response shapes and shared contracts.',
+      provider: DEFAULT_PROVIDER,
+      model: DEFAULT_MODEL,
+      systemPrompt: API_CONTRACT_REVIEWER_PROMPT,
+      enabled: true,
+      version: 1,
+      createdBy: userId,
+    },
   ];
+  const agentIds = new Map<string, string>();
   for (const a of seedAgents) {
-    const [existing] = await db
+    let [existing] = await db
       .select()
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, a.name)));
-    if (!existing) await db.insert(t.agents).values(a);
+    if (!existing) [existing] = await db.insert(t.agents).values(a).returning();
+    agentIds.set(a.name, existing!.id);
   }
 
+  // ---- built-in skills, linked in order to the skill-driven agents ----
+  await seedAgentSkills(db, workspaceId, agentIds.get('Test Quality Reviewer')!, TEST_QUALITY_SKILLS);
+  await seedAgentSkills(db, workspaceId, agentIds.get('API Contract Reviewer')!, API_CONTRACT_SKILLS);
+
   return { workspaceId, userId };
+}
+
+/**
+ * Upsert skills by name (insert + version-1 snapshot when missing) and link them
+ * to the agent in list order — but only when the agent has no links yet, so a
+ * re-seed never overwrites links edited in the UI.
+ */
+async function seedAgentSkills(
+  db: Db,
+  workspaceId: string,
+  agentId: string,
+  skills: SeedSkill[],
+): Promise<void> {
+  const ids: string[] = [];
+  for (const s of skills) {
+    let [row] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, s.name)));
+    if (!row) {
+      [row] = await db
+        .insert(t.skills)
+        .values({ workspaceId, ...s, source: 'manual', enabled: true, version: 1 })
+        .returning();
+      await db.insert(t.skillVersions).values({ skillId: row!.id, version: 1, body: s.body });
+    }
+    ids.push(row!.id);
+  }
+  const [anyLink] = await db
+    .select()
+    .from(t.agentSkills)
+    .where(eq(t.agentSkills.agentId, agentId))
+    .limit(1);
+  if (anyLink) return;
+  await db
+    .insert(t.agentSkills)
+    .values(ids.map((skillId, order) => ({ agentId, skillId, order, enabled: true })));
 }
 
 // CLI entrypoint

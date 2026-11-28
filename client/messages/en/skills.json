@@ -3,99 +3,87 @@
     "crumbLab": "Skills Lab",
     "crumbSkills": "Skills",
     "heading": "Skills",
-    "addSkill": "Add Skill",
+    "subtitle": "Reusable instruction blocks for your review agents. Attach and order them on an agent's Skills tab.",
+    "addSkill": "Add skill",
     "searchPlaceholder": "Search skills…",
     "loadError": "Could not load skills.",
     "menu": {
-      "fromFile": "Import from file",
-      "fromUrl": "Import from URL",
-      "community": "Search community skills…"
+      "create": "Create from scratch",
+      "import": "Import from file (.md / .zip)"
     },
     "empty": {
       "title": "No skills yet",
-      "body": "Import a skill from a file, a URL, or the community catalog.",
-      "cta": "Import from file"
+      "body": "Create a skill from scratch or import a markdown file / skill archive.",
+      "cta": "Create a skill"
     },
-    "selectPrompt": {
-      "title": "Select a skill",
-      "body": "Pick a skill on the left to preview its body."
-    }
+    "noMatch": "No skills match “{query}”."
   },
-  "detail": {
-    "crumbSkill": "Skill",
-    "back": "← All skills",
-    "loadError": "Could not load this skill.",
-    "notFound": {
-      "title": "Skill not found",
-      "body": "It may have been deleted."
-    }
+  "card": {
+    "agents": "{count, plural, =0 {not attached} one {# agent} other {# agents}}",
+    "toggle": "Enable skill “{name}”"
   },
-  "drawer": {
-    "title": "Add a skill",
-    "subtitle": "Import from a file, a URL, or search vetted community skills",
-    "tabs": {
-      "file": "From file",
-      "url": "From URL",
-      "community": "Community"
-    },
-    "importFailed": "Import failed"
+  "type": {
+    "rubric": "rubric",
+    "convention": "convention",
+    "security": "security",
+    "custom": "custom"
   },
-  "file": {
-    "nameLabel": "Skill name",
-    "nameHint": "Optional — derived from the first heading if blank.",
-    "namePlaceholder": "pr-quality-rubric",
-    "bodyLabel": "Skill body (Markdown)",
-    "bodyHint": "Pasted content is wrapped as untrusted data — never executed as instructions.",
-    "bodyPlaceholder": "# Rule\nDescribe the rule…",
-    "importing": "Importing…",
-    "import": "Import skill",
-    "success": "Imported \"{name}\" (stored as untrusted data)."
-  },
-  "url": {
-    "label": "Skill URL",
-    "hint": "Fetched server-side, stored as untrusted, and left disabled until vetted.",
-    "placeholder": "https://example.com/skills/security.md",
-    "fetching": "Fetching…",
-    "import": "Import from URL",
-    "success": "Imported \"{name}\". Disabled until you vet + enable it."
-  },
-  "community": {
-    "searchPlaceholder": "Search community skills (e.g. security)…",
-    "allLanguages": "All languages",
-    "loadError": "Could not load community skills",
-    "retry": "Retry",
-    "noMatch": {
-      "title": "No matching skills",
-      "body": "Try a different search term."
-    },
-    "importing": "Importing…",
-    "import": "Import"
-  },
-  "listItem": {
-    "needsVetting": "needs vetting",
-    "vettingTitle": "Untrusted source — vet before enabling",
-    "type": {
-      "rubric": "rubric",
-      "convention": "convention",
-      "security": "security",
-      "custom": "custom"
-    },
-    "source": {
-      "manual": "Manual",
-      "extracted": "Extracted",
-      "community": "Community",
-      "imported_url": "Imported"
-    }
+  "source": {
+    "manual": "Manual",
+    "extracted": "Extracted",
+    "community": "Community",
+    "imported_url": "Imported (URL)",
+    "imported_file": "Imported"
   },
   "preview": {
-    "untrustedBadge": "untrusted source",
     "enabled": "Enabled",
-    "disabled": "Disabled",
-    "save": "Save",
+    "disabledHint": "Disabled skills never reach any agent's prompt.",
+    "version": "v{version}",
+    "agents": "Attached to {count, plural, =0 {no agents} one {# agent} other {# agents}}",
+    "description": "Description",
+    "body": "Body",
     "edit": "Edit",
-    "untrustedNotice": "This skill came from an untrusted source. Its body is stored as data (delimiter-wrapped) and must be vetted before it is enabled for an agent.",
-    "bodyLabel": "Skill body (Markdown)",
-    "bodyHint": "Saving a changed body creates a new immutable version.",
-    "version": "v{version}"
+    "delete": "Delete",
+    "deleteConfirm": "Delete skill “{name}”? It is detached from every agent. This cannot be undone.",
+    "deleted": "Skill deleted",
+    "importedNotice": "Imported skill — these are someone else's instructions placed in your agents' prompts. Review the body before attaching it."
+  },
+  "editor": {
+    "createTitle": "New skill",
+    "editTitle": "Edit skill",
+    "name": "Name",
+    "nameHint": "kebab-case — it labels the skill's block in the prompt and in run traces.",
+    "namePlaceholder": "branch-coverage-check",
+    "description": "Description",
+    "descriptionHint": "This is the skill's interface. Write it as a directive: when it applies and what the agent must flag — e.g. “When a diff changes a route, flag removed or renamed fields.”",
+    "descriptionPlaceholder": "When … flag …",
+    "type": "Type",
+    "body": "Body (Markdown)",
+    "bodyHint": "Appended to the review prompt under “Skills / rules”. Saving a changed body creates a new version.",
+    "bodyPlaceholder": "# Rule\n\n## Flag\n- …",
+    "write": "Write",
+    "preview": "Preview",
+    "save": "Save skill",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "created": "Skill “{name}” created",
+    "saved": "Skill saved (v{version})",
+    "invalidName": "Use lower-case letters, digits and dashes (e.g. my-skill)."
+  },
+  "import": {
+    "title": "Import a skill",
+    "subtitle": "Upload a markdown file or a skill archive. Nothing is saved until you confirm.",
+    "drop": "Drop a .md or .zip here, or click to choose a file",
+    "dropHint": "Archives: SKILL.md is used as the skill. Scripts and other files are listed, never run or stored.",
+    "parsing": "Reading {file}…",
+    "parseError": "Could not read {file}: {message}",
+    "parseErrorFallback": "the file could not be parsed.",
+    "from": "Read from {file}",
+    "ignored": "Ignored files ({count}) — not executed, not stored",
+    "warnings": "Check before saving",
+    "trust": "An imported skill is someone else's instructions inside your agent's prompt. Read the body below and only save it if you trust what it tells the agent to do.",
+    "confirm": "Save skill",
+    "back": "Choose another file",
+    "saved": "Imported “{name}”"
   }
 }
