@@ -1,0 +1,50 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for the Conventions page (ported from screen_conv_conf.jsx). */
+export const s = {
+  page: { padding: "20px 28px 40px", maxWidth: 880, margin: "0 auto" } satisfies CSSProperties,
+  header: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 16,
+    marginBottom: 18,
+  } satisfies CSSProperties,
+  title: { fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", margin: 0 } satisfies CSSProperties,
+  repo: { color: "var(--accent-text)" } satisfies CSSProperties,
+  subtitle: { fontSize: 13, color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.45 } satisfies CSSProperties,
+  meta: { fontSize: 12, color: "var(--text-muted)", marginTop: 4 } satisfies CSSProperties,
+  bulk: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 16,
+  } satisfies CSSProperties,
+  bulkLeft: { display: "flex", gap: 8 } satisfies CSSProperties,
+  group: { marginBottom: 8 } satisfies CSSProperties,
+  groupLabel: {
+    fontSize: 11,
+    fontWeight: 600,
+    letterSpacing: "0.06em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    margin: "14px 0 8px",
+  } satisfies CSSProperties,
+  banner: (kind: "error" | "info"): CSSProperties => ({
+    display: "flex",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: "10px 12px",
+    borderRadius: 8,
+    marginBottom: 14,
+    fontSize: 13,
+    lineHeight: 1.45,
+    border: `1px solid ${kind === "error" ? "var(--crit)" : "var(--border)"}`,
+    background: kind === "error" ? "var(--crit-bg)" : "var(--bg-surface)",
+    color: kind === "error" ? "var(--crit)" : "var(--text-secondary)",
+  }),
+  bannerTitle: { fontWeight: 600 } satisfies CSSProperties,
+  bannerIcon: { flexShrink: 0, marginTop: 2 } satisfies CSSProperties,
+  skeletons: { display: "flex", flexDirection: "column", gap: 12 } satisfies CSSProperties,
+};

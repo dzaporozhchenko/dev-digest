@@ -1,0 +1,56 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for a convention candidate card (ported from screen_conv_conf.jsx). */
+export const s = {
+  card: (dimmed: boolean): CSSProperties => ({
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    background: "var(--bg-elevated)",
+    padding: 16,
+    marginBottom: 12,
+    opacity: dimmed ? 0.6 : 1,
+  }),
+  row: { display: "flex", gap: 14 } satisfies CSSProperties,
+  main: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  ruleRow: { display: "flex", alignItems: "flex-start", gap: 8 } satisfies CSSProperties,
+  rule: {
+    fontSize: 14,
+    fontWeight: 600,
+    fontStyle: "italic",
+    lineHeight: 1.4,
+    flex: 1,
+    minWidth: 0,
+  } satisfies CSSProperties,
+  editActions: { display: "flex", gap: 6, marginTop: 6 } satisfies CSSProperties,
+  evidence: {
+    marginTop: 10,
+    borderRadius: 7,
+    border: "1px solid var(--border)",
+    overflow: "hidden",
+  } satisfies CSSProperties,
+  evidenceHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    padding: "5px 10px",
+    background: "var(--bg-surface)",
+    borderBottom: "1px solid var(--border)",
+  } satisfies CSSProperties,
+  pathWrap: { display: "flex", alignItems: "center", gap: 6, minWidth: 0 } satisfies CSSProperties,
+  extIcon: { color: "var(--text-muted)", flexShrink: 0 } satisfies CSSProperties,
+  snippet: {
+    margin: 0,
+    fontSize: 11.5,
+    lineHeight: 1.55,
+    padding: "10px 12px",
+    background: "var(--code-bg)",
+    overflowX: "auto",
+    whiteSpace: "pre",
+  } satisfies CSSProperties,
+  confRow: { display: "flex", alignItems: "center", gap: 10, marginTop: 10 } satisfies CSSProperties,
+  confLabel: { fontSize: 11, color: "var(--text-muted)" } satisfies CSSProperties,
+  confBar: { width: 90 } satisfies CSSProperties,
+  confNum: { fontSize: 11 } satisfies CSSProperties,
+  actions: { display: "flex", flexDirection: "column", gap: 7, width: 150 } satisfies CSSProperties,
+};

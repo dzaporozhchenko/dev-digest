@@ -15,10 +15,13 @@ export function SkillForm({
   pending,
   onSubmit,
   onCancel,
+  lockType,
 }: {
   initial: SkillFormValues;
   submitLabel: string;
   pending?: boolean;
+  /** Hide the type picker — the caller fixes the type (e.g. extracted conventions). */
+  lockType?: boolean;
   onSubmit: (values: SkillFormValues) => void;
   onCancel?: () => void;
 }) {
@@ -60,13 +63,15 @@ export function SkillForm({
           rows={2}
         />
       </FormField>
-      <FormField label={t("editor.type")}>
-        <SelectInput
-          value={v.type}
-          onChange={(x) => set("type")(x as SkillType)}
-          options={SKILL_TYPES.map((ty) => ({ value: ty, label: t(`type.${ty}`) }))}
-        />
-      </FormField>
+      {!lockType && (
+        <FormField label={t("editor.type")}>
+          <SelectInput
+            value={v.type}
+            onChange={(x) => set("type")(x as SkillType)}
+            options={SKILL_TYPES.map((ty) => ({ value: ty, label: t(`type.${ty}`) }))}
+          />
+        </FormField>
+      )}
       <FormField
         label={t("editor.body")}
         required
