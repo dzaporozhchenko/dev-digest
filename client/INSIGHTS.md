@@ -37,6 +37,13 @@ _Approaches that looked right and failed, with the reason. The highest-value sec
   with a V8 OOM stack, no failing assertion. Hoist the query result into a constant inside
   the `vi.mock` factory. `client/src/app/agents/[id]/_components/AgentEditor/AgentEditor.test.tsx` · 2026-11-28
 
+- **`@devdigest/ui` `Tabs` submits any `<form>` it sits in.** Its `<button>`s have no
+  `type="button"`, so a tab click is a submit: in `SkillForm` the Body "Preview" tab saved
+  the skill and closed the Conventions skill modal. Wrap `Tabs` in
+  `<span onClickCapture={(e) => e.preventDefault()}>` (the tab's onClick still runs) or keep
+  it outside the form; `SkillForm.test.tsx` guards this.
+  `client/src/app/skills/_components/SkillForm/SkillForm.tsx` · 2026-11-28
+
 ## What Works
 
 _Non-obvious approaches that succeeded where the obvious one didn't._
