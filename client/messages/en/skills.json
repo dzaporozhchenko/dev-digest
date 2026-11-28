@@ -76,6 +76,8 @@
     "drop": "Drop a .md or .zip here, or click to choose a file",
     "dropHint": "Archives: SKILL.md is used as the skill. Scripts and other files are listed, never run or stored.",
     "parsing": "Reading {file}…",
+    "parseError": "Could not read {file}: {message}",
+    "parseErrorFallback": "the file could not be parsed.",
     "from": "Read from {file}",
     "ignored": "Ignored files ({count}) — not executed, not stored",
     "warnings": "Check before saving",

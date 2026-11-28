@@ -111,6 +111,36 @@ describe("SkillsTab", () => {
     });
   });
 
+  it("the filter narrows both lists, case-insensitively, by name or description", () => {
+    renderTab();
+    const filter = screen.getByLabelText("Filter skills…");
+    fireEvent.change(filter, { target: { value: "ALPHA" } });
+    const attached = within(screen.getByTestId("attached-skills"));
+    expect(attached.getByText("alpha")).toBeInTheDocument();
+    expect(attached.queryByText("beta")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("available-skills")).not.toBeInTheDocument(); // gamma filtered out → section hidden
+
+    fireEvent.change(filter, { target: { value: "gamma desc" } });
+    expect(within(screen.getByTestId("available-skills")).getByText("gamma")).toBeInTheDocument();
+    expect(within(screen.getByTestId("attached-skills")).queryAllByRole("listitem")).toHaveLength(0);
+
+    // whitespace-only query shows everything again
+    fireEvent.change(filter, { target: { value: "   " } });
+    expect(within(screen.getByTestId("attached-skills")).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("with skills in the workspace but none attached, says so and offers all as available", () => {
+    LINKS = [];
+    renderTab();
+    expect(
+      screen.getByText("No skills attached — this agent reviews with its system prompt only."),
+    ).toBeInTheDocument();
+    expect(within(screen.getByTestId("attached-skills")).queryAllByRole("listitem")).toHaveLength(0);
+    const available = within(screen.getByTestId("available-skills"));
+    for (const name of ["alpha", "beta", "gamma"]) expect(available.getByText(name)).toBeInTheDocument();
+    expect(screen.getByText("0 of 3 enabled")).toBeInTheDocument();
+  });
+
   it("detaching a skill moves it back to available", () => {
     renderTab();
     fireEvent.click(screen.getByRole("checkbox", { name: "Attach “beta”" }));

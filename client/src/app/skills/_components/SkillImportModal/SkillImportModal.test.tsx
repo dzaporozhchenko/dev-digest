@@ -19,9 +19,10 @@ const parseMutate = vi.fn((_f: File, opts: { onSuccess: (p: SkillImportPreview) 
   opts.onSuccess(PREVIEW),
 );
 const createMutate = vi.fn();
+let parseState: { isError: boolean; error: Error | null } = { isError: false, error: null };
 
 vi.mock("../../../../lib/hooks/skills", () => ({
-  useImportSkillPreview: () => ({ mutate: parseMutate, isPending: false, reset: vi.fn() }),
+  useImportSkillPreview: () => ({ mutate: parseMutate, isPending: false, reset: vi.fn(), ...parseState }),
   useCreateSkill: () => ({ mutate: createMutate, isPending: false }),
 }));
 
@@ -39,6 +40,7 @@ function renderModal() {
 
 beforeEach(() => {
   parseMutate.mockClear();
+  parseState = { isError: false, error: null };
   createMutate.mockClear();
 });
 afterEach(cleanup);
@@ -77,5 +79,21 @@ describe("SkillImportModal", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Bad Name" } });
     expect(screen.getByText(/Use lower-case letters/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save skill" })).toBeDisabled();
+  });
+
+  it("a rejected upload shows the server's reason inline and stays on the drop zone", () => {
+    parseMutate.mockImplementationOnce(() => {});
+    parseState = { isError: true, error: new Error("The archive has more than 200 files") };
+    renderModal();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument(); // no file chosen yet
+    fireEvent.change(screen.getByTestId("skill-import-input"), {
+      target: { files: [new File(["x"], "huge.zip")] },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not read huge.zip: The archive has more than 200 files",
+    );
+    expect(screen.getByRole("button", { name: /Drop a .md or .zip here/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    expect(createMutate).not.toHaveBeenCalled();
   });
 });

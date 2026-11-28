@@ -73,6 +73,18 @@ export function SkillImportModal({
             </span>
             <span style={s.dropHint}>{t("import.dropHint")}</span>
           </div>
+          {parse.isError && file && (
+            // The global mutation toast is transient; keep the reason next to the drop zone.
+            <div role="alert" style={s.error}>
+              <Icon.AlertOctagon size={14} style={s.errorIcon} />
+              <span>
+                {t("import.parseError", {
+                  file: file.name,
+                  message: parse.error?.message || t("import.parseErrorFallback"),
+                })}
+              </span>
+            </div>
+          )}
           <input
             ref={inputRef}
             type="file"

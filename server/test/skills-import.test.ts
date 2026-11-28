@@ -6,6 +6,7 @@ import { parseSkillUpload, pickSkillEntry, slugify } from '../src/modules/skills
 import { skillPromptBlock } from '../src/modules/reviews/helpers.js';
 import { ValidationError } from '../src/platform/errors.js';
 import { IMPORT_MAX_ENTRIES } from '../src/modules/skills/constants.js';
+import { SKILL_BODY_MAX, SKILL_DESCRIPTION_MAX } from '@devdigest/shared';
 import { decodedBase64Length } from '../src/modules/skills/helpers.js';
 
 const SKILL_MD = `---
@@ -48,6 +49,26 @@ describe('parseSkillUpload — markdown', () => {
     const p = parseSkillUpload('a.md', strToU8('---\nname: a\ndescription: d\ntype: magic\n---\nbody'));
     expect(p.type).toBe('custom');
     expect(p.warnings.join(' ')).toMatch(/magic/);
+  });
+
+  it('accepts a body of exactly SKILL_BODY_MAX characters and rejects one longer', () => {
+    const md = (body: string) => strToU8(`---\nname: big\ndescription: d\n---\n${body}`);
+    expect(parseSkillUpload('a.md', md('x'.repeat(SKILL_BODY_MAX))).body).toHaveLength(SKILL_BODY_MAX);
+    expect(() => parseSkillUpload('a.md', md('x'.repeat(SKILL_BODY_MAX + 1)))).toThrow(
+      new RegExp(`longer than ${SKILL_BODY_MAX} characters`),
+    );
+  });
+
+  it('cuts an over-long frontmatter description to SKILL_DESCRIPTION_MAX with a warning', () => {
+    const long = 'd'.repeat(SKILL_DESCRIPTION_MAX + 50);
+    const p = parseSkillUpload('a.md', strToU8(`---\nname: a\ndescription: ${long}\n---\nbody`));
+    expect(p.description).toBe('d'.repeat(SKILL_DESCRIPTION_MAX));
+    expect(p.warnings).toContain(`The description was cut to ${SKILL_DESCRIPTION_MAX} characters.`);
+
+    const exact = 'e'.repeat(SKILL_DESCRIPTION_MAX);
+    const q = parseSkillUpload('a.md', strToU8(`---\nname: a\ndescription: ${exact}\n---\nbody`));
+    expect(q.description).toBe(exact);
+    expect(q.warnings.join(' ')).not.toMatch(/was cut/);
   });
 
   it('rejects unsupported extensions, empty files and empty bodies', () => {
