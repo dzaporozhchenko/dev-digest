@@ -58,4 +58,18 @@ export const MAX_SNIPPET_LINES = 20;
 
 /** Model call settings. */
 export const EXTRACT_TEMPERATURE = 0.2;
-export const EXTRACT_TIMEOUT_MS = 90_000;
+
+/**
+ * Budget for the one model call. OpenRouter applies it per request with the
+ * SDK's auto-retry off (a slow model fails cleanly instead of being re-sent);
+ * the OpenAI/Anthropic adapters cap the call at it with withTimeout.
+ */
+export const EXTRACT_TIMEOUT_MS = 240_000;
+
+/**
+ * Hard limit for the whole extraction job (sampling + model + writes). Longer
+ * than the runner-wide 120s default, and longer than the model budget so the
+ * model timeout fires first with a clear message. A model answer that arrives
+ * after this deadline is discarded, never written.
+ */
+export const EXTRACT_JOB_TIMEOUT_MS = 300_000;

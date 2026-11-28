@@ -56,6 +56,14 @@ export function ruleKey(rule: string): string {
     .trim();
 }
 
+/** True for a request/operation timeout from any provider or from withTimeout. */
+export function isTimeoutError(err: unknown): boolean {
+  const e = err as { name?: unknown; message?: unknown } | null;
+  const name = typeof e?.name === 'string' ? e.name : '';
+  const message = typeof e?.message === 'string' ? e.message : '';
+  return /timeout/i.test(name) || /timed out/i.test(message);
+}
+
 /** Dedup key for an evidence location: `path:start-end`. */
 export function evidenceKey(path: string | null, start: number | null, end: number | null): string {
   return `${path ?? ''}:${start ?? ''}-${end ?? ''}`;

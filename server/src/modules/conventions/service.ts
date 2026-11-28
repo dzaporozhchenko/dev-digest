@@ -13,11 +13,12 @@ import { defaultFeatureModel, getFeatureModelOverride } from '../settings/featur
 import { isUniqueViolation, toSkillDto } from '../skills/helpers.js';
 import {
   EXTRACT_JOB_KIND,
+  EXTRACT_JOB_TIMEOUT_MS,
   EXTRACT_TEMPERATURE,
   EXTRACT_TIMEOUT_MS,
   MAX_CANDIDATES,
 } from './constants.js';
-import { buildExtractionMessages, toConventionDto, toRunDto } from './helpers.js';
+import { buildExtractionMessages, isTimeoutError, toConventionDto, toRunDto } from './helpers.js';
 import { ConventionsRepository } from './repository.js';
 import { collectSamples, hasSourceSamples } from './sampling.js';
 import { verifyCandidates } from './verify.js';
@@ -49,21 +50,43 @@ export class ExtractionError extends Error {
   }
 }
 
+/** Time budgets of one run — overridable so tests don't wait minutes. */
+export interface ExtractTiming {
+  /** The single model call. */
+  modelTimeoutMs: number;
+  /** The whole job; a model answer arriving after it is discarded. */
+  jobTimeoutMs: number;
+}
+
+const DEFAULT_TIMING: ExtractTiming = {
+  modelTimeoutMs: EXTRACT_TIMEOUT_MS,
+  jobTimeoutMs: EXTRACT_JOB_TIMEOUT_MS,
+};
+
 export class ConventionsService {
   private repo: ConventionsRepository;
 
-  constructor(private container: Container) {
+  constructor(
+    private container: Container,
+    private timing: ExtractTiming = DEFAULT_TIMING,
+  ) {
     this.repo = new ConventionsRepository(container.db);
   }
 
   registerJobHandler(): void {
-    this.container.jobs.register(EXTRACT_JOB_KIND, async (payload, { jobId }) => {
-      try {
-        await this.runExtraction(payload as ExtractJobPayload, jobId);
-      } catch (err) {
-        throw err instanceof ExtractionError ? err : new ExtractionError((err as Error).message);
-      }
-    });
+    this.container.jobs.register(
+      EXTRACT_JOB_KIND,
+      async (payload, { jobId }) => {
+        try {
+          await this.runExtraction(payload as ExtractJobPayload, jobId);
+        } catch (err) {
+          throw err instanceof ExtractionError ? err : new ExtractionError((err as Error).message);
+        }
+      },
+      // Own limit (the runner default of 120s is too short for one LLM call on
+      // a slow model) and never retried: one run = at most one model call.
+      { timeoutMs: this.timing.jobTimeoutMs, retries: 0 },
+    );
   }
 
   /** Enqueue a run, or return the one already queued/running for this repo. */
@@ -85,6 +108,9 @@ export class ConventionsService {
 
   async runExtraction(payload: ExtractJobPayload, jobId: string): Promise<void> {
     const { workspaceId, repoId } = payload;
+    // Same budget JobRunner enforces; checked before anything is written so a
+    // late answer can't land after the run was already reported as failed.
+    const deadline = Date.now() + this.timing.jobTimeoutMs;
     const repo = await this.loadRepo(workspaceId, repoId);
     if (!repo.clonePath) throw new ExtractionError('The repo has no clone on disk.');
 
@@ -100,14 +126,30 @@ export class ConventionsService {
       (await getFeatureModelOverride(this.container, workspaceId, 'conventions')) ??
       defaultFeatureModel('conventions');
     const llm = await this.container.llm(choice.provider);
-    const result = await llm.completeStructured({
-      model: choice.model,
-      schema: ConventionExtraction,
-      schemaName: 'ConventionExtraction',
-      messages: buildExtractionMessages(repo.fullName, samples),
-      temperature: EXTRACT_TEMPERATURE,
-      timeoutMs: EXTRACT_TIMEOUT_MS,
-    });
+    let result;
+    try {
+      result = await llm.completeStructured({
+        model: choice.model,
+        schema: ConventionExtraction,
+        schemaName: 'ConventionExtraction',
+        messages: buildExtractionMessages(repo.fullName, samples),
+        temperature: EXTRACT_TEMPERATURE,
+        timeoutMs: this.timing.modelTimeoutMs,
+      });
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        throw new ExtractionError(
+          `The model (${choice.model}) did not answer within ${Math.round(this.timing.modelTimeoutMs / 1000)}s. ` +
+            'Try again, or pick a faster model for Conventions in Settings → Feature Models.',
+        );
+      }
+      throw err;
+    }
+    if (Date.now() > deadline) {
+      throw new ExtractionError(
+        'The run passed its time limit before the model answered; the late answer was discarded.',
+      );
+    }
 
     const files = new Map(samples.map((s) => [s.path, s.content]));
     const { kept } = verifyCandidates(result.data.conventions, files);

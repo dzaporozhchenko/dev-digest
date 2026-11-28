@@ -11,6 +11,7 @@ import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
 import * as t from '../src/db/schema.js';
 import { MockEmbedder, MockGitClient, MockLLMProvider } from '../src/adapters/mocks.js';
+import { ConventionsService, ExtractionError } from '../src/modules/conventions/service.js';
 import type {
   Convention,
   ConventionExtraction,
@@ -64,6 +65,25 @@ class FailingLLM extends MockLLMProvider {
   override async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
     this.calls.push({ method: 'completeStructured', req });
     throw Object.assign(new Error('upstream exploded'), { status: 500 });
+  }
+}
+
+/** LLM whose structured call times out the way the OpenAI SDK reports it. */
+class TimingOutLLM extends MockLLMProvider {
+  override async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
+    this.calls.push({ method: 'completeStructured', req });
+    throw Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' });
+  }
+}
+
+/** LLM that answers correctly, but only after `delayMs`. */
+class SlowLLM extends MockLLMProvider {
+  constructor(private delayMs: number) {
+    super('openai', { structuredBySchema: { ConventionExtraction: EXTRACTION } });
+  }
+  override async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
+    await new Promise((r) => setTimeout(r, this.delayMs));
+    return super.completeStructured(req);
   }
 }
 
@@ -315,6 +335,35 @@ d('conventions (Testcontainers pg)', () => {
     expect(list.last_run).toMatchObject({ status: 'failed', error: 'upstream exploded' });
     expect(list.candidates).toEqual([]);
     expect(structuredCalls(llm)).toHaveLength(1);
+    await app.close();
+  });
+
+  it('a model timeout fails the run with a clear message after exactly one call', async () => {
+    const llm = new TimingOutLLM('openai');
+    const app = await makeApp(llm);
+    const repo = await makeRepo('conv-timeout', { ranked: true });
+    await app.inject({ method: 'POST', url: `/repos/${repo.id}/conventions/extract` });
+    const list = await waitForRun(app, repo.id);
+    expect(list.last_run?.status).toBe('failed');
+    expect(list.last_run?.error).toMatch(/did not answer within 240s/);
+    expect(list.last_run?.error).toMatch(/Settings → Feature Models/);
+    expect(structuredCalls(llm)).toHaveLength(1);
+    // The extraction call carries its own budget for the provider to enforce.
+    expect((structuredCalls(llm)[0]!.req as StructuredRequest<unknown>).timeoutMs).toBe(240_000);
+    await app.close();
+  });
+
+  it('a model answer that arrives after the job deadline is discarded, not written', async () => {
+    const llm = new SlowLLM(300);
+    const app = await makeApp(llm);
+    const repo = await makeRepo('conv-late', { ranked: true });
+    const service = new ConventionsService(app.container, { modelTimeoutMs: 5_000, jobTimeoutMs: 100 });
+    const jobId = '00000000-0000-4000-8000-0000000000aa';
+    const run = service.runExtraction({ workspaceId, repoId: repo.id }, jobId);
+    await expect(run).rejects.toBeInstanceOf(ExtractionError);
+    await expect(run).rejects.toThrow(/late answer was discarded/);
+    const rows = await pg.handle.db.select().from(t.conventions).where(eq(t.conventions.repoId, repo.id));
+    expect(rows).toEqual([]);
     await app.close();
   });
 
