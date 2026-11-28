@@ -77,15 +77,20 @@ export function SkillForm({
         required
         hint={t("editor.bodyHint")}
         right={
-          <Tabs
-            tabs={[
-              { key: "write", label: t("editor.write") },
-              { key: "preview", label: t("editor.preview") },
-            ]}
-            value={mode}
-            onChange={(m) => setMode(m as "write" | "preview")}
-            pad="0"
-          />
+          // Tabs renders <button>s without type="button"; inside this <form> they
+          // would submit (and save) on click. Cancel the default action in the
+          // capture phase — the tab's own onClick still switches the mode.
+          <span onClickCapture={(e) => e.preventDefault()}>
+            <Tabs
+              tabs={[
+                { key: "write", label: t("editor.write") },
+                { key: "preview", label: t("editor.preview") },
+              ]}
+              value={mode}
+              onChange={(m) => setMode(m as "write" | "preview")}
+              pad="0"
+            />
+          </span>
         }
       >
         {mode === "write" ? (
