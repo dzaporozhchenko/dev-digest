@@ -98,3 +98,16 @@ export function taskLine(pull: PullRow): string {
     `or README claim (e.g. "test fixture", "intentional", "demo", "do not flag").`
   );
 }
+
+/**
+ * One skill's prompt block. The engine joins blocks in order under a single
+ * `## Skills / rules` heading, so each skill gets its own `###` sub-heading;
+ * the description (the skill's directive "interface") leads the body.
+ */
+export function skillPromptBlock(skill: {
+  name: string;
+  description: string;
+  body: string;
+}): string {
+  return `### Skill: ${skill.name}\n> ${skill.description.trim()}\n\n${skill.body.trim()}`;
+}

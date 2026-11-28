@@ -6,7 +6,7 @@ import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { REVIEW_STRATEGY } from './constants.js';
-import { taskLine } from './helpers.js';
+import { skillPromptBlock, taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
@@ -184,6 +184,10 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
+      // Skills — the agent's enabled skills (per-agent AND global toggle), in
+      // the order set on the agent's Skills tab; one prompt block each.
+      const skills = await this.buildSkillBlocks(agent, runLog);
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -196,6 +200,8 @@ export class ReviewRunExecutor {
         // Per-agent review strategy (configured in the Agent editor); falls back
         // to the studio default. single-pass = whole diff in one call.
         strategy: agent.strategy ?? REVIEW_STRATEGY,
+        // Omitted when no skill is enabled → no `## Skills / rules` heading.
+        ...(skills.blocks.length > 0 ? { skills: skills.blocks } : {}),
         // T1.3 — pass the callers digest only when we built one. assemblePrompt
         // omits the section when this is empty/undefined.
         ...(callersDigest ? { callers: callersDigest } : {}),
@@ -271,7 +277,10 @@ export class ReviewRunExecutor {
           findings: findingRows.length,
           grounding,
         },
-        prompt_assembly: outcome.assembly,
+        prompt_assembly: {
+          ...outcome.assembly,
+          skills_meta: skills.meta.length > 0 ? skills.meta : null,
+        },
         tool_calls: outcome.chunks.map((c) => ({
           tool: 'review_file',
           args: c.label,
@@ -358,6 +367,34 @@ export class ReviewRunExecutor {
     }
     runLog.info(`callers digest: ${rows.length} caller signature(s) attached`);
     return out.join('\n');
+  }
+
+  /**
+   * Resolve the agent's active skills into prompt blocks (+ per-skill token
+   * counts for the trace). Unlike repo-intel enrichment this is NOT best-effort:
+   * a skill is part of the agent's configuration, so a DB failure fails the run
+   * rather than silently reviewing without it.
+   */
+  private async buildSkillBlocks(
+    agent: AgentRow,
+    runLog: RunLogger,
+  ): Promise<{ blocks: string[]; meta: { name: string; tokens: number }[] }> {
+    const active = await this.agents.activeSkills(agent.id);
+    if (active.length === 0) {
+      runLog.info('skills: none enabled for this agent');
+      return { blocks: [], meta: [] };
+    }
+    const blocks = active.map((l) => skillPromptBlock(l.skill));
+    const meta = active.map((l, i) => ({
+      name: l.skill.name,
+      tokens: this.container.tokenizer.count(blocks[i]!),
+    }));
+    const total = meta.reduce((n, m) => n + m.tokens, 0);
+    runLog.info(
+      `Loaded ${active.length} skill(s) (${total.toLocaleString('en-US')} tokens): ${meta.map((m) => m.name).join(', ')}`,
+      { skills: meta },
+    );
+    return { blocks, meta };
   }
 
   /**

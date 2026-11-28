@@ -39,6 +39,9 @@ export type ToolCall = z.infer<typeof ToolCall>;
 export const PromptAssembly = z.object({
   system: z.string(),
   skills: z.string().nullish(),
+  /** Per-skill attribution for the `skills` block, in prompt order; null/absent
+      when no skill was enabled for the run. */
+  skills_meta: z.array(z.object({ name: z.string(), tokens: z.number().int() })).nullish(),
   memory: z.string().nullish(),
   specs: z.string().nullish(),
   /** Callers-of-changed-symbols digest (repo-intel); null when absent. */
