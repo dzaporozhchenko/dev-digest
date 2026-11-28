@@ -25,12 +25,16 @@ const SKILLS = [
   skill({ id: "s2", name: "api-versioning-policy", type: "convention", source: "imported_file", agent_count: 0 }),
 ];
 const updateMutate = vi.fn();
+const refetch = vi.fn();
+type SkillsQuery = { data: SkillDetail[] | undefined; isLoading: boolean; isError: boolean };
+const READY: SkillsQuery = { data: SKILLS, isLoading: false, isError: false };
+let skillsQuery: SkillsQuery = READY;
 
 vi.mock("../../../../components/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("../../../../lib/hooks/skills", () => ({
-  useSkills: () => ({ data: SKILLS, isLoading: false, isError: false }),
+  useSkills: () => ({ ...skillsQuery, refetch }),
   useUpdateSkill: () => ({ mutate: updateMutate, isPending: false }),
   useCreateSkill: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteSkill: () => ({ mutate: vi.fn(), isPending: false }),
@@ -49,7 +53,11 @@ function renderView() {
   );
 }
 
-beforeEach(() => updateMutate.mockClear());
+beforeEach(() => {
+  updateMutate.mockClear();
+  refetch.mockClear();
+  skillsQuery = READY;
+});
 afterEach(cleanup);
 
 describe("SkillsView", () => {
@@ -91,5 +99,41 @@ describe("SkillsView", () => {
     renderView();
     fireEvent.click(screen.getByText("api-versioning-policy"));
     expect(screen.getByText(/someone else's instructions/)).toBeInTheDocument();
+  });
+
+  it("while loading shows skeletons and no cards, empty state or error", () => {
+    skillsQuery = { data: undefined, isLoading: true, isError: false };
+    const { container } = renderView();
+    expect(container.querySelectorAll(".skeleton")).toHaveLength(3);
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    expect(screen.queryByText("No skills yet")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("on a load error shows the error state and Retry refetches", () => {
+    skillsQuery = { data: undefined, isLoading: false, isError: true };
+    renderView();
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Could not load skills.")).toBeInTheDocument();
+    expect(screen.queryByText("No skills yet")).not.toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("with no skills shows the empty state whose CTA opens the create drawer", () => {
+    skillsQuery = { data: [], isLoading: false, isError: false };
+    renderView();
+    expect(screen.getByText("No skills yet")).toBeInTheDocument();
+    expect(screen.queryByText(/No skills match/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create a skill" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("a search with no match shows the no-match message, not the empty state", () => {
+    renderView();
+    fireEvent.change(screen.getByLabelText("Search skills…"), { target: { value: "zzz-nothing" } });
+    expect(screen.getByText("No skills match “zzz-nothing”.")).toBeInTheDocument();
+    expect(screen.queryByText("No skills yet")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 });

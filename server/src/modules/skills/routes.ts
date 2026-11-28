@@ -5,7 +5,7 @@ import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
 import { SkillsService } from './service.js';
-import { IMPORT_BODY_LIMIT } from './constants.js';
+import { IMPORT_BODY_LIMIT, IMPORT_RATE_LIMIT_PER_MINUTE } from './constants.js';
 
 /**
  * Skills module.
@@ -69,7 +69,12 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
 
   app.post(
     '/skills/import/preview',
-    { bodyLimit: IMPORT_BODY_LIMIT, schema: { body: SkillImportRequest } },
+    {
+      bodyLimit: IMPORT_BODY_LIMIT,
+      schema: { body: SkillImportRequest },
+      // Decode + unzip + YAML parse per call: cap it like the other expensive routes.
+      config: { rateLimit: { max: IMPORT_RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' } },
+    },
     async (req) => {
       const { workspaceId } = await getContext(app.container, req);
       return service.previewImport(workspaceId, req.body.filename, req.body.content_base64);

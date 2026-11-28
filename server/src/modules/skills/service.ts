@@ -2,8 +2,9 @@ import type { Container } from '../../platform/container.js';
 import type { SkillDetail, SkillImportPreview, SkillInput } from '@devdigest/shared';
 import { ValidationError } from '../../platform/errors.js';
 import { SkillsRepository, type UpdateSkill } from './repository.js';
-import { isUniqueViolation, toSkillDto } from './helpers.js';
+import { decodedBase64Length, isUniqueViolation, toSkillDto } from './helpers.js';
 import { parseSkillUpload } from './import.js';
+import { IMPORT_MAX_BYTES } from './constants.js';
 
 /**
  * Skills service — the Skills page (list / create / edit / toggle / delete) and
@@ -70,6 +71,11 @@ export class SkillsService {
     filename: string,
     contentBase64: string,
   ): Promise<SkillImportPreview> {
+    // Reject oversized uploads from the base64 length alone, before allocating
+    // the decoded buffer (parseSkillUpload re-checks the exact decoded size).
+    if (decodedBase64Length(contentBase64) > IMPORT_MAX_BYTES) {
+      throw new ValidationError(`The upload is larger than ${IMPORT_MAX_BYTES / 1024 / 1024} MB`);
+    }
     const bytes = new Uint8Array(Buffer.from(contentBase64, 'base64'));
     const preview = parseSkillUpload(filename, bytes);
     if (await this.repo.getByName(workspaceId, preview.name)) {

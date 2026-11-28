@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { parseSkillUpload, pickSkillEntry, slugify } from '../src/modules/skills/import.js';
 import { skillPromptBlock } from '../src/modules/reviews/helpers.js';
 import { ValidationError } from '../src/platform/errors.js';
+import { IMPORT_MAX_ENTRIES } from '../src/modules/skills/constants.js';
+import { decodedBase64Length } from '../src/modules/skills/helpers.js';
 
 const SKILL_MD = `---
 name: flaky-guard
@@ -85,6 +87,17 @@ describe('parseSkillUpload — zip', () => {
     expect(() => parseSkillUpload('e.zip', zip({ '/etc/evil.md': SKILL_MD }))).toThrow(/unsafe path/);
   });
 
+  it('rejects an archive with more than IMPORT_MAX_ENTRIES files', () => {
+    const files: Record<string, string> = { 'SKILL.md': SKILL_MD };
+    for (let i = 0; i < IMPORT_MAX_ENTRIES; i++) files[`refs/f${i}.txt`] = 'x';
+    expect(() => parseSkillUpload('big.zip', zip(files))).toThrow(
+      new RegExp(`more than ${IMPORT_MAX_ENTRIES} files`),
+    );
+    // exactly at the cap is fine
+    delete files[`refs/f${IMPORT_MAX_ENTRIES - 1}.txt`];
+    expect(parseSkillUpload('ok.zip', zip(files)).name).toBe('flaky-guard');
+  });
+
   it('rejects an archive that is not a zip', () => {
     expect(() => parseSkillUpload('bad.zip', strToU8('not a zip'))).toThrow(/zip archive/);
   });
@@ -98,6 +111,15 @@ describe('parseSkillUpload — zip', () => {
     expect(p.type).toBe('convention');
     expect(p.ignored_files).toEqual(['api-versioning-policy/scripts/install.sh']);
     expect(p.body).not.toContain('MUST NEVER RUN');
+  });
+});
+
+describe('decodedBase64Length', () => {
+  it('matches the real decoded size for every padding variant', () => {
+    for (const n of [0, 1, 2, 3, 4, 5, 1000]) {
+      const b64 = Buffer.alloc(n, 7).toString('base64');
+      expect(decodedBase64Length(b64)).toBe(n);
+    }
   });
 });
 

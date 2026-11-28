@@ -12,6 +12,9 @@ export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
  */
 export const IMPORT_BODY_LIMIT = Math.ceil((IMPORT_MAX_BYTES * 4) / 3) + 64 * 1024;
 
+/** Per-client cap on POST /skills/import/preview (decode + unzip + YAML per call). */
+export const IMPORT_RATE_LIMIT_PER_MINUTE = 10;
+
 /** Zip guards — the archive is read in memory only, never extracted to disk. */
 export const IMPORT_MAX_ENTRIES = 200;
 export const IMPORT_MAX_UNCOMPRESSED_BYTES = 5 * 1024 * 1024;

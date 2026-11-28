@@ -33,10 +33,16 @@ const link = (skill_id: string, name: string, order: number, enabled = true): Ag
   skill_enabled: true,
 });
 let LINKS: AgentSkill[] = [];
+type QueryState = { isLoading: boolean; isError: boolean };
+const OK: QueryState = { isLoading: false, isError: false };
+let skillsState: QueryState & { data?: SkillDetail[] } = OK;
+let linksState: QueryState = OK;
+const refetchSkills = vi.fn();
+const refetchLinks = vi.fn();
 
 vi.mock("../../../../../../../lib/hooks/skills", () => ({
-  useSkills: () => ({ data: SKILLS, isLoading: false, isError: false }),
-  useAgentSkills: () => ({ data: LINKS, isLoading: false, isError: false }),
+  useSkills: () => ({ data: SKILLS, ...skillsState, refetch: refetchSkills }),
+  useAgentSkills: () => ({ data: LINKS, ...linksState, refetch: refetchLinks }),
   useSetAgentSkills: () => ({ mutate, isPending: false }),
 }));
 
@@ -56,6 +62,10 @@ function renderTab() {
 
 beforeEach(() => {
   mutate.mockReset();
+  refetchSkills.mockReset();
+  refetchLinks.mockReset();
+  skillsState = OK;
+  linksState = OK;
   LINKS = [link("s2", "beta", 0), link("s1", "alpha", 1, false)];
 });
 afterEach(cleanup);
@@ -105,5 +115,41 @@ describe("SkillsTab", () => {
     renderTab();
     fireEvent.click(screen.getByRole("checkbox", { name: "Attach “beta”" }));
     expect(within(screen.getByTestId("available-skills")).getByText("beta")).toBeInTheDocument();
+  });
+});
+
+describe("SkillsTab — loading / error / empty", () => {
+  it.each([
+    ["skills", () => (skillsState = { ...OK, isLoading: true })],
+    ["agent links", () => (linksState = { ...OK, isLoading: true })],
+  ])("shows skeletons while %s are loading", (_label, arrange) => {
+    arrange();
+    const { container } = renderTab();
+    expect(container.querySelectorAll(".skeleton")).toHaveLength(2);
+    expect(screen.queryByTestId("attached-skills")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["skills", () => (skillsState = { ...OK, isError: true })],
+    ["agent links", () => (linksState = { ...OK, isError: true })],
+  ])("shows the error state when %s fail, and Retry refetches both", (_label, arrange) => {
+    arrange();
+    renderTab();
+    const alert = screen.getByRole("alert");
+    expect(within(alert).getByText("Could not load skills.")).toBeInTheDocument();
+    expect(screen.queryByTestId("attached-skills")).not.toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(refetchSkills).toHaveBeenCalledTimes(1);
+    expect(refetchLinks).toHaveBeenCalledTimes(1);
+  });
+
+  it("with no skills in the workspace shows the empty state linking to /skills", () => {
+    skillsState = { ...OK, data: [] };
+    LINKS = [];
+    renderTab();
+    expect(screen.getByText("No skills in this workspace yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open Skills/ })).toHaveAttribute("href", "/skills");
+    expect(screen.queryByTestId("attached-skills")).not.toBeInTheDocument();
   });
 });

@@ -31,6 +31,11 @@ _Approaches that looked right and failed, with the reason. The highest-value sec
   only at build time: `pnpm typecheck` and vitest both pass. Type imports are erased so
   they never hit the bundler. Copy small runtime constants locally (with a "mirrors"
   comment) instead. `client/src/app/skills/_components/SkillForm/constants.ts` · 2026-11-28
+- **Hook mocks for `SkillsTab` must return a stable `data` reference, never `data: []`
+  inline.** `SkillsTab` memoizes on `linksQ.data` and resets its draft in an effect, so a
+  fresh array per render loops forever; vitest reports only "Worker exited unexpectedly"
+  with a V8 OOM stack, no failing assertion. Hoist the query result into a constant inside
+  the `vi.mock` factory. `client/src/app/agents/[id]/_components/AgentEditor/AgentEditor.test.tsx` · 2026-11-28
 
 ## What Works
 

@@ -214,6 +214,24 @@ d('skills (Testcontainers pg)', () => {
     await app.close();
   });
 
+  it('skill link endpoints answer 404 for an unknown agent', async () => {
+    const app = await makeApp();
+    const skill = (await app.inject({ method: 'POST', url: '/skills', payload: skillBody('orphan-link') })).json();
+    const missing = '00000000-0000-4000-8000-000000000000';
+    const calls = [
+      { method: 'GET' as const, url: `/agents/${missing}/skills` },
+      { method: 'POST' as const, url: `/agents/${missing}/skills`, payload: { skill_ids: [skill.id] } },
+      { method: 'POST' as const, url: `/agents/${missing}/skills`, payload: { skill_id: skill.id } },
+      { method: 'PATCH' as const, url: `/agents/${missing}/skills/${skill.id}`, payload: { enabled: false } },
+      { method: 'DELETE' as const, url: `/agents/${missing}/skills/${skill.id}` },
+    ];
+    for (const call of calls) {
+      const res = await app.inject(call);
+      expect(res.statusCode, `${call.method} ${call.url}`).toBe(404);
+    }
+    await app.close();
+  });
+
   it('review run: only skills enabled per agent AND globally reach the prompt, in order, with tokens in the trace', async () => {
     const app = await makeApp();
     const db = pg.handle.db;

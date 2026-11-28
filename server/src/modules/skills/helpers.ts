@@ -32,3 +32,11 @@ export function isUniqueViolation(err: unknown): boolean {
   }
   return false;
 }
+
+/** Upper bound of the decoded size of a base64 string, computed without decoding. */
+export function decodedBase64Length(b64: string): number {
+  let padding = 0;
+  if (b64.endsWith('==')) padding = 2;
+  else if (b64.endsWith('=')) padding = 1;
+  return Math.floor((b64.length * 3) / 4) - padding;
+}

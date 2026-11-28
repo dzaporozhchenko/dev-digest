@@ -31,6 +31,7 @@ export type SkillDetail = z.infer<typeof SkillDetail>;
 export const SkillInput = z.object({
   name: z
     .string()
+    .trim()
     .min(1)
     .max(SKILL_NAME_MAX)
     .regex(SKILL_NAME_PATTERN, 'Use kebab-case: lower-case letters, digits and dashes'),
