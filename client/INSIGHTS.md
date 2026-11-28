@@ -25,6 +25,12 @@ _Approaches that looked right and failed, with the reason. The highest-value sec
   this when the `FindingsPanel` severity filter moved focus between cards; a `console.error`
   spy in `FindingsPanel.test.tsx` now guards it. Write every side's longhand explicitly.
   `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/styles.ts` · 2026-11-22
+- **Only `import type` from `@devdigest/shared` in the client — a value import breaks
+  `next build`.** The mirror's barrel uses NodeNext `.js` specifiers
+  (`./contracts/findings.js`) that webpack can't resolve, so `Module not found` appears
+  only at build time: `pnpm typecheck` and vitest both pass. Type imports are erased so
+  they never hit the bundler. Copy small runtime constants locally (with a "mirrors"
+  comment) instead. `client/src/app/skills/_components/SkillForm/constants.ts` · 2026-11-28
 
 ## What Works
 

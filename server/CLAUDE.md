@@ -50,7 +50,8 @@ Domain tables live in `src/db/schema/<domain>.ts` and are re-exported from
 `src/db/schema.ts` (barrel + the `schema` object used for client typing). After editing:
 `pnpm db:generate` → review the generated SQL → `pnpm db:migrate`. Migrations are never
 applied on boot, and never hand-edited after they land. pgvector is enabled by migration
-`0000`. `pnpm db:seed` is idempotent demo data (`acme/payments-api`, PR #482, 2 agents).
+`0000`. `pnpm db:seed` is idempotent demo data (`acme/payments-api`, PR #482, 5 agents, and the
+built-in skills linked to the Test Quality + API Contract reviewers).
 
 ## Tests
 

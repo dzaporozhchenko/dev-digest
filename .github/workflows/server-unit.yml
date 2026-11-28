@@ -19,11 +19,15 @@ on:
     paths:
       - 'server/**'
       - 'reviewer-core/**'
+      # test/skills-import.test.ts parses the shipped sample skill archive
+      - 'docs/skill-samples/**'
       - '.github/workflows/server-unit.yml'
   pull_request:
     paths:
       - 'server/**'
       - 'reviewer-core/**'
+      # test/skills-import.test.ts parses the shipped sample skill archive
+      - 'docs/skill-samples/**'
       - '.github/workflows/server-unit.yml'
 
 permissions:
