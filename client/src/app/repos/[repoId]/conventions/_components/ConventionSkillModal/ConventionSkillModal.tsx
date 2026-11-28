@@ -68,7 +68,22 @@ export function ConventionSkillModal({
   };
 
   return (
-    <Modal width={760} title={t("title")} subtitle={t("subtitle")} onClose={onClose}>
+    <Modal
+      width={760}
+      title={t("title")}
+      subtitle={t("subtitle")}
+      onClose={onClose}
+      footer={
+        step === "pick" ? (
+          <div style={s.footer}>
+            <span style={s.count}>{t("selected", { count: chosen.length })}</span>
+            <Button kind="primary" iconRight="ArrowRight" disabled={chosen.length === 0} onClick={goEdit}>
+              {t("next")}
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
       {step === "pick" ? (
         <div style={s.stack}>
           <div>
@@ -88,12 +103,6 @@ export function ConventionSkillModal({
                 }
               />
             ))}
-          </div>
-          <div style={s.footer}>
-            <span style={s.count}>{t("selected", { count: chosen.length })}</span>
-            <Button kind="primary" iconRight="ArrowRight" disabled={chosen.length === 0} onClick={goEdit}>
-              {t("next")}
-            </Button>
           </div>
         </div>
       ) : initial ? (

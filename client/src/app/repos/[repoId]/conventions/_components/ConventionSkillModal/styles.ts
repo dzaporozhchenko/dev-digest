@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 
 export const s = {
-  stack: { display: "flex", flexDirection: "column", gap: 12 } satisfies CSSProperties,
+  // The Modal pads only its header/footer; the body pads itself to line up with them.
+  stack: { display: "flex", flexDirection: "column", gap: 12, padding: "18px 24px 22px" } satisfies CSSProperties,
   pickTitle: { fontSize: 13, fontWeight: 600 } satisfies CSSProperties,
   hint: { fontSize: 12, color: "var(--text-muted)", lineHeight: 1.45 } satisfies CSSProperties,
   list: {
