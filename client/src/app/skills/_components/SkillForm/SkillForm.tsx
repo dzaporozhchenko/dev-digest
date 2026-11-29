@@ -15,10 +15,13 @@ export function SkillForm({
   pending,
   onSubmit,
   onCancel,
+  lockType,
 }: {
   initial: SkillFormValues;
   submitLabel: string;
   pending?: boolean;
+  /** Hide the type picker — the caller fixes the type (e.g. extracted conventions). */
+  lockType?: boolean;
   onSubmit: (values: SkillFormValues) => void;
   onCancel?: () => void;
 }) {
@@ -60,27 +63,34 @@ export function SkillForm({
           rows={2}
         />
       </FormField>
-      <FormField label={t("editor.type")}>
-        <SelectInput
-          value={v.type}
-          onChange={(x) => set("type")(x as SkillType)}
-          options={SKILL_TYPES.map((ty) => ({ value: ty, label: t(`type.${ty}`) }))}
-        />
-      </FormField>
+      {!lockType && (
+        <FormField label={t("editor.type")}>
+          <SelectInput
+            value={v.type}
+            onChange={(x) => set("type")(x as SkillType)}
+            options={SKILL_TYPES.map((ty) => ({ value: ty, label: t(`type.${ty}`) }))}
+          />
+        </FormField>
+      )}
       <FormField
         label={t("editor.body")}
         required
         hint={t("editor.bodyHint")}
         right={
-          <Tabs
-            tabs={[
-              { key: "write", label: t("editor.write") },
-              { key: "preview", label: t("editor.preview") },
-            ]}
-            value={mode}
-            onChange={(m) => setMode(m as "write" | "preview")}
-            pad="0"
-          />
+          // Tabs renders <button>s without type="button"; inside this <form> they
+          // would submit (and save) on click. Cancel the default action in the
+          // capture phase — the tab's own onClick still switches the mode.
+          <span onClickCapture={(e) => e.preventDefault()}>
+            <Tabs
+              tabs={[
+                { key: "write", label: t("editor.write") },
+                { key: "preview", label: t("editor.preview") },
+              ]}
+              value={mode}
+              onChange={(m) => setMode(m as "write" | "preview")}
+              pad="0"
+            />
+          </span>
         }
       >
         {mode === "write" ? (

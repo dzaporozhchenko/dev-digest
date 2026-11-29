@@ -64,6 +64,12 @@ export class OpenRouterProvider implements LLMProvider {
     let tokensOut = 0;
     let costFromApi: number | null = null;
     let lastRaw = '';
+    // A caller-set timeout is a hard per-request budget: honour it and turn off
+    // the SDK's own retry-on-timeout/5xx, which would otherwise re-send (and
+    // re-bill) the request and run past the caller's deadline. Without one, the
+    // client defaults (90s, 2 SDK retries) apply as before.
+    const requestOptions =
+      req.timeoutMs && req.timeoutMs > 0 ? { timeout: req.timeoutMs, maxRetries: 0 } : undefined;
 
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       const res = await this.client.chat.completions.create({
@@ -81,7 +87,7 @@ export class OpenRouterProvider implements LLMProvider {
         // OpenRouter usage accounting — ask it to return the REAL generation
         // cost (USD) in `usage.cost`, instead of estimating from a price book.
         ...(this.id === 'openrouter' ? { usage: { include: true } } : {}),
-      });
+      }, requestOptions);
 
       // OpenRouter can return HTTP 200 with no `choices` (an upstream provider
       // error / moderation / free-tier limit in the body) — surface it.

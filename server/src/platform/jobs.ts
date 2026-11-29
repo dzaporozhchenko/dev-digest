@@ -27,9 +27,16 @@ export interface EnqueuedJob {
   done: Promise<void>;
 }
 
+/** Per-kind overrides of the runner-wide timeout/retries (e.g. a long LLM job). */
+export interface JobKindOptions {
+  timeoutMs?: number;
+  retries?: number;
+}
+
 export class JobRunner {
   private queue: PQueue;
   private handlers = new Map<string, JobHandler>();
+  private kindOptions = new Map<string, JobKindOptions>();
   private timeoutMs: number;
   private retries: number;
 
@@ -42,8 +49,9 @@ export class JobRunner {
     this.retries = opts.retries ?? 2;
   }
 
-  register(kind: string, handler: JobHandler): void {
+  register(kind: string, handler: JobHandler, opts: JobKindOptions = {}): void {
     this.handlers.set(kind, handler);
+    this.kindOptions.set(kind, opts);
   }
 
   async enqueue(workspaceId: string, kind: string, payload: unknown): Promise<EnqueuedJob> {
@@ -55,6 +63,9 @@ export class JobRunner {
       .values({ workspaceId, kind, payload: payload as object, status: 'queued' })
       .returning({ id: t.jobs.id });
     const jobId = row!.id;
+    const kindOpts = this.kindOptions.get(kind) ?? {};
+    const timeoutMs = kindOpts.timeoutMs ?? this.timeoutMs;
+    const retries = kindOpts.retries ?? this.retries;
 
     const done = this.queue.add(async () => {
       await this.db
@@ -64,14 +75,14 @@ export class JobRunner {
       try {
         await withRetry(
           () =>
-            withTimeout(handler(payload, { jobId }), this.timeoutMs).then(async () => {
+            withTimeout(handler(payload, { jobId }), timeoutMs).then(async () => {
               await this.db
                 .update(t.jobs)
                 .set({ attempts: 1 })
                 .where(eq(t.jobs.id, jobId));
             }),
           {
-            retries: this.retries,
+            retries,
             onRetry: async (attempt) => {
               await this.db
                 .update(t.jobs)

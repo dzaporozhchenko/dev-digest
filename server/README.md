@@ -74,6 +74,7 @@ flowchart TB
   subgraph Agents["Agents & skills"]
     agents["agents<br/>/agents · /agents/:id<br/>/agents/:id/skills · /agents/:id/skills/:skillId"]
     skills["skills<br/>/skills · /skills/:id · /skills/import/preview"]
+    conventions["conventions<br/>/repos/:id/conventions · /extract · /skills<br/>/conventions/:id"]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -139,6 +140,21 @@ What the reviewer actually sends to the model is assembled in
   (`/skills/import/preview`) read a `.md` or `.zip` in memory, keep only the
   markdown core, list every other archive entry as ignored, and store nothing —
   the client saves through `POST /skills` after the user confirms.
+- **Conventions are grounded in code, not in the model.** `POST
+  /repos/:id/conventions/extract` enqueues a `conventions.extract` job (202; the
+  client polls `GET /repos/:id/conventions` for `last_run`). The job samples
+  repo-root configs + `repoIntel.getConventionSamples(repoId, 12)` through
+  `readContainedFile`, makes **one** structured call (feature model
+  `conventions`), then keeps a candidate only if its `evidence_path` is one of
+  the sampled files and its snippet occurs in it (`modules/conventions/verify.ts`).
+  Failures are thrown as non-retryable and the job kind is registered with
+  `retries: 0`, so a failed run never calls the model twice. Budgets: the model
+  call gets 240s (`EXTRACT_TIMEOUT_MS`; OpenRouter applies it per request with
+  SDK auto-retry off), the job 300s (`EXTRACT_JOB_TIMEOUT_MS`, a per-kind
+  `JobRunner.register(kind, fn, { timeoutMs, retries })` override of the 120s
+  default); an answer arriving after the job deadline is discarded, not written. A re-scan replaces only `pending` rows and skips rules the user already
+  accepted/rejected. `POST /repos/:id/conventions/skills` saves accepted ids only,
+  as `type: convention`, `source: extracted`, with `evidence_files`.
 - **Grounding is mandatory.** Every finding must cite a line that exists in the
   diff or it is dropped (`groundFindings`), and the score is recomputed from the
   surviving findings — the model's self-reported score is ignored.

@@ -15,12 +15,58 @@
       "body": "Scan the repo to surface house-rules — naming, error handling, structure — each backed by evidence you can turn into a Skill.",
       "cta": "Run extraction"
     },
-    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files"
+    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
+    "lastRun": "Last scan {when} · {samples, plural, one {# file} other {# files}} sampled",
+    "lastRunNever": "Never scanned",
+    "scanningBody": "Sampling files and asking the model — this usually takes under a minute.",
+    "extractionFailedBody": "{message} Fix the cause and run extraction again.",
+    "noneFound": {
+      "title": "No grounded conventions found",
+      "body": "The model's suggestions could not be matched to real code in the sampled files, so none were kept. Try Re-scan after the repo has more code indexed."
+    },
+    "acceptAll": "Accept all ({count})",
+    "rejectAll": "Reject all",
+    "createSkill": "Create skill ({count, plural, one {# accepted} other {# accepted}})",
+    "createSkillHint": "Accept conventions to build a skill from them.",
+    "groups": {
+      "pending": "To review",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    }
   },
   "card": {
     "confidence": "Confidence",
     "accepted": "Accepted",
     "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept as Skill",
+    "edit": "Edit",
+    "editLabel": "Convention text",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reject": "Reject",
+    "rejected": "Rejected",
+    "undo": "Undo",
+    "restore": "Restore",
+    "copy": "Copy snippet",
+    "copied": "Snippet copied",
+    "openOnGithub": "Open {path} on GitHub",
+    "lines": "{path}:{start}-{end}",
+    "line": "{path}:{start}"
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "subtitle": "Only accepted conventions can go in. Rejected and unreviewed ones never do.",
+    "pickTitle": "Conventions in this skill",
+    "pickHint": "Unticked conventions stay accepted — build another skill from them later.",
+    "selected": "{count, plural, one {# convention} other {# conventions}} selected",
+    "next": "Continue",
+    "back": "Back",
+    "save": "Save skill",
+    "saved": "Skill “{name}” saved. Link it to an agent in the agent's Skills tab.",
+    "saveError": "Could not save the skill: {message}",
+    "defaultDescription": "House rules of {repo}: flag code in the diff that breaks one of the {count, plural, one {# convention} other {# conventions}} below.",
+    "bodyTitle": "{repo} conventions",
+    "bodyIntro": "House rules extracted from the codebase and accepted by a reviewer. Flag code in the diff that breaks one of them and quote the rule in the finding.",
+    "bodyEvidence": "Evidence"
   }
 }

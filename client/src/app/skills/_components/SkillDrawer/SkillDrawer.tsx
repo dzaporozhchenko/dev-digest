@@ -10,6 +10,7 @@ import { useCreateSkill, useDeleteSkill, useUpdateSkill } from "../../../../lib/
 import { useToast } from "../../../../lib/toast";
 import { SkillTypeBadge } from "../../../../components/skill-type-badge";
 import { EMPTY_SKILL, SkillForm, type SkillFormValues } from "../SkillForm";
+import { THIRD_PARTY_SOURCES } from "./constants";
 import { s } from "./styles";
 
 export function SkillDrawer({
@@ -110,7 +111,7 @@ export function SkillDrawer({
             </label>
           </div>
           {!skill.enabled && <p style={s.muted}>{t("preview.disabledHint")}</p>}
-          {skill.source !== "manual" && (
+          {THIRD_PARTY_SOURCES.has(skill.source) && (
             <div style={s.notice}>
               <Icon.AlertTriangle size={14} style={s.noticeIcon} />
               <span>{t("preview.importedNotice")}</span>

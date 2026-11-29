@@ -24,7 +24,13 @@ _(none yet)_
 
 _Non-obvious approaches that succeeded where the obvious one didn't._
 
-_(none yet)_
+- **To make a JobRunner job call a paid API at most once, rethrow failures as a plain
+  `Error`.** `withRetry`'s default predicate retries anything with `status`/`statusCode`
+  ≥ 500 — which includes our own `ConfigError` (500, e.g. a missing API key) and
+  upstream LLM 5xx — so a failing handler silently runs up to 3×. The conventions job
+  wraps every failure in `ExtractionError` (no status/code), keeping JobRunner's
+  timeout + `jobs` row bookkeeping; `conventions.it.test.ts` asserts one call on a 500.
+  `server/src/modules/conventions/service.ts` · 2026-11-28
 
 ## Codebase Patterns
 
