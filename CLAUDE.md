@@ -27,6 +27,8 @@ cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'   # unit (no Docke
 cd server && pnpm exec vitest run .it.test                      # integration (needs Docker)
 cd client && pnpm test && pnpm typecheck
 cd reviewer-core && npm test
+./scripts/gates.sh [--check] [--no-it] [pkg…]  # all gates for touched packages, cached by code hash
+./scripts/review-diff.sh [base] [pathspec…]   # one indexed diff bundle for reviewer agents (in .git/)
 ```
 
 `typecheck` is the only static gate — **there is no ESLint/Prettier/Biome in this
@@ -40,7 +42,7 @@ client/         Next.js studio
 reviewer-core/  diff → prompt → LLM → grounded findings (no DB/GitHub/FS)
 e2e/            deterministic browser flows
 docs/agent-prompts/   system prompts shipped with the built-in review agents
-scripts/        dev.sh (local bootstrap) · e2e.sh (hermetic e2e)
+scripts/        dev.sh (local bootstrap) · e2e.sh (hermetic e2e) · gates.sh · review-diff.sh
 .claude/skills/ vendored skills, pinned by hash in skills-lock.json
 ```
 

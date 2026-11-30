@@ -8,14 +8,16 @@
 
 ```mermaid
 flowchart LR
-    task([задача]) -.за потреби.-> researcher
+    task([задача]) -.лише якщо є зовнішні питання.-> researcher
+    researcher -->|"бриф ≤300 слів"| planner
     task --> planner
-    researcher --> planner
-    planner -->|Development Plan| human{{людина затверджує}}
-    human -->|"docs/plans/[branch].md"| implementer
+    planner -->|"docs/plans/[branch].md + .notes.md"| human{{людина затверджує}}
+    human -->|"шлях до плану"| implementer
     human -.test-only / spec-first.-> testwriter[test-writer]
-    implementer --> archrev[architecture-reviewer]
-    implementer --> verifier[plan-verifier]
+    implementer -->|"gates.sh (кеш)"| bundle[["review-diff.sh → bundle"]]
+    bundle --> archrev[architecture-reviewer]
+    bundle --> verifier[plan-verifier]
+    bundle -.малі зміни: mode combined.-> verifier
     testwriter --> verifier
     archrev -->|CHANGES_REQUESTED| implementer
     verifier -->|FAIL: код| implementer
@@ -28,7 +30,10 @@ flowchart LR
 - Ланцюжком керує **основна сесія**: жоден агент не запускає інших (`Agent` заборонено
   всім), результати повертаються текстом.
 - architecture-reviewer і plan-verifier запускаються **паралельно, у свіжому контексті**
-  — вони не бачили міркувань автора коду.
+  — вони не бачили міркувань автора коду. Для **малих змін** (див. «Артефакти між
+  агентами») запускається лише plan-verifier у режимі `combined`.
+- researcher — **послідовно перед planner** і лише коли рішення залежить від
+  зовнішнього факту; його бриф передається planner у запиті.
 - implementer, як і раніше, пише тести з «Плану тестування»; test-writer — для задач
   лише з тестами, прогалин, знайдених plan-verifier, і spec-first тестів.
 - Security-рецензента ще немає; architecture-reviewer передає йому побіжні зауваження.
@@ -38,11 +43,11 @@ flowchart LR
 | Агент | Відповідальність | Модель | Змінює файли | Вхід | Вихід |
 |---|---|---|---|---|---|
 | [`researcher`](researcher.md) | Доказова відповідь на конкретне питання — у репо або зовні | `sonnet` | ні | Питання | Звіт дослідження |
-| [`planner`](planner.md) | Задача → виконуваний Development Plan з урахуванням обмежень репо | `opus` | ні | Задача (+ звіт researcher) | Development Plan |
+| [`planner`](planner.md) | Задача → виконуваний Development Plan з урахуванням обмежень репо | `opus` | лише `docs/plans/**` | Задача (+ бриф researcher) | Специфікація + нотатки у `docs/plans/`, коротка відповідь |
 | [`implementer`](implementer.md) | Виконати затверджений план у client/server, прогнати typecheck і тести | `sonnet` | так — у межах плану | Затверджений план | Implementation Report |
 | [`test-writer`](test-writer.md) | Тести для UI і backend, що доводять поведінку | `sonnet` | лише тестові шляхи | «План тестування» / поведінки / прогалини | Test Report |
-| [`architecture-reviewer`](architecture-reviewer.md) | Перевірка архітектурних меж у змінах | `opus` | ні (технічно) | diff / список файлів (+ план) | Architecture Review |
-| [`plan-verifier`](plan-verifier.md) | Звірка коду з кожним пунктом плану й AC | `sonnet` | ні | План + base ref | Verification Report |
+| [`architecture-reviewer`](architecture-reviewer.md) | Перевірка архітектурних меж у змінах | `sonnet` (opus — для великих змін меж) | ні (технічно) | review bundle (+ план) | Architecture Review |
+| [`plan-verifier`](plan-verifier.md) | Звірка коду з кожним пунктом плану й AC (+ R1–R11 у режимі `combined`) | `sonnet` | ні | План + review bundle | Verification Report |
 | [`doc-writer`](doc-writer.md) | Документація (EN) зі схемами у правильному розділі | `sonnet` | лише `*.md` у docs/ і README | План / звіти / код | Documentation Report + `.md` |
 
 Спільне для всіх: нечіткий вхід → агент **не починає роботу** і повертає блок
@@ -55,7 +60,7 @@ flowchart LR
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | Read · Grep · Glob | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Bash | ✅¹ | ✅¹ | ✅² | ✅³ | ⛔⁴ | ✅⁵ | ✅¹ |
-| Edit · Write | ⛔ | ⛔ | ✅ план | ✅ тести | ⛔ | ⛔ | ✅ `*.md` |
+| Edit · Write | ⛔ | ✅⁶ `docs/plans/**` | ✅ план | ✅ тести | ⛔ | ⛔ | ✅ `*.md` |
 | Skill | ⛔ | ⛔ | ✅ | ✅ | ⛔ | ⛔ | ✅ |
 | WebSearch · WebFetch | ✅ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
 | Agent · NotebookEdit | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ |
@@ -66,8 +71,9 @@ flowchart LR
 `server/test/**`, `reviewer-core/test/**`.
 ⁴ Без `Bash` свідомо: `Bash` без `Edit/Write` усе одно може писати файли, тож лише так
 рецензент технічно read-only. diff передає основна сесія.
-⁵ Лише git-читання і команди «Перевірка» з плану — потрібні як доказ методу *Test*;
-обмеження промптом.
+⁵ Лише git-читання, `scripts/gates.sh --check` і точкові команди з плану — потрібні як
+доказ методу *Test*; обмеження промптом.
+⁶ Лише файли плану й нотаток у `docs/plans/**` — обмеження промптом, не технічне.
 
 `permissionMode` і хуки не задано жодному агенту: режим батьківської сесії
 перекриває агентський, тож межі задаються `tools` / `disallowedTools` і промптом.
@@ -83,17 +89,19 @@ flowchart LR
 ## planner
 - **Коли:** перед реалізацією будь-якої зміни в `server/`, `client/`, `reviewer-core/`, `e2e/`.
 - **Не робить:** код, файли, рев'ю, «відновлення» M1–M8.
-- **Вхід → вихід:** задача → Development Plan (основна сесія зберігає в
-  `docs/plans/<branch>.md`): AC · модулі · INSIGHTS · обмеження · контракти · кроки
-  `S1..Sn` зі **скілами для implementer** · план тестування · CI · ризики · передача
-  рецензентам.
+- **Вхід → вихід:** задача (+ бриф researcher) → сам пише **специфікацію**
+  `docs/plans/<branch>[-<slug>].md` (≤ 10 КБ: AC · поза обсягом · **ключові місця** ·
+  обмеження · контракти · кроки `S1..Sn` зі **скілами для implementer** · план
+  тестування · CI · передача рецензентам · відкриті питання) і **нотатки**
+  `<…>.notes.md` (припущення, INSIGHTS, ризики, відкинуті варіанти). Основній сесії
+  повертає ≤ 15 рядків: шляхи, резюме, відкриті питання.
 
 ## implementer
 - **Коли:** є затверджений план.
 - **Не робить:** рев'ю, рефакторинг поза планом, коміти, запис INSIGHTS; при суттєвій
   розбіжності — `BLOCKED`.
-- **Вхід → вихід:** план → Implementation Report (`DONE | PARTIAL | BLOCKED`, кроки,
-  скіли, команди з exit-кодом, відхилення, для рецензентів).
+- **Вхід → вихід:** план → Implementation Report ≤ 40 рядків (`DONE | PARTIAL |
+  BLOCKED`, вивід `scripts/gates.sh`, AC, лише відхилення й незроблене, для рецензентів).
 
 ## test-writer
 - **Коли:** задача лише з тестами; прогалини від plan-verifier; spec-first тести.
@@ -105,7 +113,7 @@ flowchart LR
 ## architecture-reviewer
 - **Коли:** після реалізації, до коміту/PR, паралельно з plan-verifier.
 - **Не робить:** стиль, безпеку (лише передає зауваження), звірку з планом.
-- **Вхід → вихід:** diff/список файлів (+ план) → Architecture Review (`APPROVE |
+- **Вхід → вихід:** review bundle (+ план) → Architecture Review (`APPROVE |
   CHANGES_REQUESTED`; знахідки за чеклістом R1–R11 з severity, confidence, доказом
   `path:line` і цитатою правила). Порожній результат валідний.
 
@@ -113,9 +121,9 @@ flowchart LR
 - **Коли:** після implementer/test-writer, до коміту/PR.
 - **Не робить:** загальні поради, архітектурні/стильові оцінки, дописування тестів,
   оцінку правильності самого плану (лише окремим розділом, без впливу на вердикт).
-- **Вхід → вихід:** план + base ref → Verification Report (`PASS | FAIL | INCOMPLETE`;
-  матриця `ID → вимога → метод (Test/Inspection/Analysis/Demonstration) → доказ →
-  статус (Met / Partially met / Not met / Unverifiable)`; зміни поза планом).
+- **Вхід → вихід:** план + review bundle (+ `mode: combined`) → Verification Report
+  (`PASS | FAIL | INCOMPLETE`; підсумок за статусами, рядки матриці **лише не Met** з
+  доказом; gates з кешу; зміни поза планом; у `combined` — розділ «Архітектурні межі»).
 
 ## doc-writer
 - **Коли:** функцію реалізовано й перевірено, або є матеріал, який треба оформити.
@@ -125,6 +133,35 @@ flowchart LR
 - **Куди пише:** reference — на місці в пакетних README; `docs/how-to/`,
   `docs/explanation/`, `docs/reference/`, `docs/adr/`, `docs/tutorials/` (на запит) —
   створюються з першим документом разом з індексом `docs/README.md`.
+
+## Артефакти між агентами та бюджет токенів
+
+Агенти обмінюються **файлами й шляхами**, а не переказами: кожен наступний читає лише
+потрібне.
+
+| Артефакт | Хто створює | Хто читає | Правило |
+|---|---|---|---|
+| `docs/plans/<…>.md` — специфікація (≤ 10 КБ) | planner | implementer, plan-verifier, architecture-reviewer (лише «Ключові місця» + «Передача рецензентам») | Відповідь planner — лише шлях + ≤ 15 рядків; основна сесія не переписує план |
+| `docs/plans/<…>.notes.md` — обґрунтування | planner | людина; агенти — лише за потреби | Не передається в промпти |
+| «Ключові місця» (`path:line` → навіщо) | planner | implementer, рецензенти | Точки входу замість повторного дослідження коду |
+| `.git/devdigest-gates/` — кеш gates за хешем коду | `scripts/gates.sh` (implementer, основна сесія після правок) | plan-verifier (`--check`) | Повні набори тестів — один раз на стан коду |
+| `.git/devdigest-review.diff` — review bundle з Index | `scripts/review-diff.sh` (основна сесія) | architecture-reviewer, plan-verifier | Diff не вставляється в промпт і не перелічується вручну; читання — через Index + `offset/limit` |
+
+Правила основної сесії:
+
+- **Перед рев'ю:** `scripts/review-diff.sh [base] [pathspec…]` (база за замовчуванням —
+  `HEAD`, якщо є незакомічені зміни, інакше `main`; pathspec — щоб відсікти сторонні
+  файли) → передати рецензентам надрукований шлях.
+- **Малі зміни** — ≤ 15 змінених файлів **і** без нового модуля, контракту shared,
+  міграції чи крос-пакетного зв'язку → лише plan-verifier з `mode: combined`. Інакше —
+  обидва рецензенти паралельно. Великі зміни меж (нові модулі чи пакетні зв'язки,
+  понад 40 файлів) — architecture-reviewer з `model: opus`.
+- **Доопрацювання після рев'ю** — тому самому implementer (продовженням), не новому;
+  потім `scripts/gates.sh` один раз.
+- **Механічні етапи** (розпакування бандлів, збір логів, підрахунки) — скрипт або
+  субагент з `model: haiku`, не opus/sonnet.
+- **researcher** — лише за потреби зовнішнього факту, послідовно перед planner, у
+  режимі «бриф для planner» (≤ 300 слів).
 
 ### Мапа скілів
 
@@ -229,7 +266,11 @@ confidence для `blocker/major`; статуси Met / Partially met / Not met 
 
 - **`Bash` обмежений лише промптом** у researcher, planner, implementer, test-writer,
   plan-verifier і doc-writer (хуків свідомо немає) — дифф варто переглядати.
-  Технічно read-only лише architecture-reviewer.
+  Технічно read-only лише architecture-reviewer. Запис planner у `docs/plans/**` теж
+  обмежений лише промптом.
+- **Кеш gates довіряє хешу** робочого дерева пакетів (`server/ client/ reviewer-core/
+  e2e/`): зміни поза ними (напр. Docker-БД, `.env`) кеш не скидають — після них
+  запускай `scripts/gates.sh` без `--check`.
 - **Security-рецензента ще немає** — зауваження збираються в розділах «Для
   security-рецензента» / «Передача рецензентам».
 - **Тести можуть писати двоє** (implementer за планом і test-writer) — розмежування
