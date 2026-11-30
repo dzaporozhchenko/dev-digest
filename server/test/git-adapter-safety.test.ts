@@ -94,3 +94,69 @@ describe('SimpleGitClient.clone', () => {
     await expect(access(sentinel)).resolves.toBeUndefined();
   });
 });
+
+describe('SimpleGitClient.readFileAt', () => {
+  let sha: string;
+  let client: SimpleGitClient;
+  const repo = { owner: 'acme', name: 'readat' };
+
+  beforeAll(async () => {
+    const src = join(work, 'readat-src');
+    await mkdir(join(src, 'docs'), { recursive: true });
+    run(work, 'init', '-q', '-b', 'main', src);
+    run(src, 'config', 'user.email', 't@example.com');
+    run(src, 'config', 'user.name', 't');
+    await writeFile(join(src, 'docs', 'plan.md'), '# Plan\nship it\n');
+    await writeFile(join(src, 'big.md'), 'x'.repeat(5000));
+    await writeFile(join(src, 'bin.md'), Buffer.from([0x23, 0x00, 0x41]));
+    await writeFile(join(src, 'secret.txt'), 'TOP SECRET');
+    // a committed symlink pointing outside the repo
+    const { symlink } = await import('node:fs/promises');
+    await symlink('/etc/hosts', join(src, 'link.md'));
+    run(src, 'add', '.');
+    run(src, 'commit', '-q', '-m', 'init');
+    sha = run(src, 'rev-parse', 'HEAD');
+    client = new SimpleGitClient(cloneDir);
+    await client.clone(repo, src, { depth: 1 });
+  });
+
+  it('reads a regular blob at the given commit', async () => {
+    expect(await client.readFileAt(repo, sha, 'docs/plan.md', 1000)).toBe('# Plan\nship it\n');
+    expect(await client.readFileAt(repo, sha.slice(0, 8), './docs//plan.md', 1000)).toBe(
+      '# Plan\nship it\n',
+    );
+  });
+
+  it('refuses a symlink blob (mode 120000)', async () => {
+    expect(await client.readFileAt(repo, sha, 'link.md', 1000)).toBeNull();
+  });
+
+  it('refuses directories, missing files and binary content', async () => {
+    expect(await client.readFileAt(repo, sha, 'docs', 1000)).toBeNull();
+    expect(await client.readFileAt(repo, sha, 'nope.md', 1000)).toBeNull();
+    expect(await client.readFileAt(repo, sha, 'bin.md', 1000)).toBeNull();
+  });
+
+  it('enforces the size cap', async () => {
+    expect(await client.readFileAt(repo, sha, 'big.md', 4999)).toBeNull();
+    expect((await client.readFileAt(repo, sha, 'big.md', 5000))?.length).toBe(5000);
+  });
+
+  it.each(['../secret.txt', '/etc/passwd', 'docs/../../x', '.git/config', 'a\\b', ''])(
+    'rejects unsafe path %j',
+    async (p) => {
+      expect(await client.readFileAt(repo, sha, p, 1000)).toBeNull();
+    },
+  );
+
+  it.each(['main', 'HEAD', `${sha}:docs/plan.md`, '--help', 'zzzzzzz', 'abc'])(
+    'rejects non-sha ref %j',
+    async (ref) => {
+      expect(await client.readFileAt(repo, ref, 'docs/plan.md', 1000)).toBeNull();
+    },
+  );
+
+  it('returns null (not throws) for an unknown commit', async () => {
+    expect(await client.readFileAt(repo, 'deadbeefdeadbeef', 'docs/plan.md', 1000)).toBeNull();
+  });
+});

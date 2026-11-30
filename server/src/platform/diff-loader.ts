@@ -1,8 +1,14 @@
-import type { Container } from '../../platform/container.js';
+import type { Container } from './container.js';
 import type { UnifiedDiff } from '@devdigest/shared';
-import { parseUnifiedDiff } from '../../adapters/git/diff-parser.js';
-import * as schema from '../../db/schema.js';
-import type { ReviewRepository, PullRow } from './repository.js';
+import { parseUnifiedDiff } from '../adapters/git/diff-parser.js';
+import type * as schema from '../db/schema.js';
+import type { PullRow } from '../db/rows.js';
+
+/** The slice of the review repository the loader needs (kept structural so
+ *  `platform/` does not depend on a module). */
+export interface PrFilesSource {
+  getPrFiles(prId: string): Promise<{ path: string; patch: string | null }[]>;
+}
 
 /**
  * Load the unified diff for a PR. Prefers a real `git diff base...head`; falls
@@ -11,7 +17,7 @@ import type { ReviewRepository, PullRow } from './repository.js';
  */
 export async function loadDiff(
   container: Container,
-  repo: ReviewRepository,
+  repo: PrFilesSource,
   workspaceId: string,
   pull: PullRow,
   repoRow: typeof schema.repos.$inferSelect,
@@ -30,7 +36,7 @@ export async function loadDiff(
 }
 
 /** Reconstruct a UnifiedDiff from persisted pr_files patches. */
-export async function diffFromPrFiles(repo: ReviewRepository, prId: string): Promise<UnifiedDiff> {
+export async function diffFromPrFiles(repo: PrFilesSource, prId: string): Promise<UnifiedDiff> {
   const files = await repo.getPrFiles(prId);
   const parts: string[] = [];
   for (const f of files) {

@@ -1,0 +1,44 @@
+{
+  "title": "Intent",
+  "empty": {
+    "title": "Intent not derived yet",
+    "body": "Derive what this PR is meant to achieve. It is also derived automatically before the first review.",
+    "cta": "Derive"
+  },
+  "loadError": "Couldn't load the PR intent.",
+  "deriveError": "Couldn't derive the intent. Try again.",
+  "rederive": "Re-derive",
+  "inScope": "In scope",
+  "outOfScope": "Out of scope",
+  "none": "Nothing stated",
+  "level": {
+    "high": "High confidence",
+    "medium": "Medium confidence",
+    "low": "Low confidence"
+  },
+  "inferred": "Inferred",
+  "inferredHint": "No documentation found — derived from the title and the changed files only.",
+  "heuristic": "Fallback",
+  "heuristicHint": "The model was unavailable; this is a rough guess from the title and changed paths.",
+  "stale": "Stale",
+  "staleHint": "The PR changed since this was derived. Re-derive to refresh.",
+  "sources": "Sources ({count})",
+  "sourceKind": {
+    "title": "Title",
+    "description": "Description",
+    "linked_issue": "Issue",
+    "plan_doc": "Plan",
+    "pr_added_doc": "Added doc",
+    "ticket_key": "Ticket",
+    "external_link": "Link",
+    "branch": "Branch",
+    "commits": "Commits",
+    "changed_paths": "Changed files"
+  },
+  "sourceStatus": {
+    "used": "used",
+    "truncated": "truncated",
+    "skipped": "skipped",
+    "unresolved": "unresolved"
+  }
+}

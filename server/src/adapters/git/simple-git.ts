@@ -11,6 +11,7 @@ import type {
   GitCommit,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './diff-parser.js';
+import { isCommitSha, normalizeRepoPath } from '../../platform/repo-path.js';
 
 /**
  * Depth fetched by `sync()`. Deeper than the shallow clone (CLONE_DEPTH=1) so the
@@ -273,6 +274,31 @@ export class SimpleGitClient implements GitClient {
       throw new Error(`Path escapes the repository checkout: ${path}`);
     }
     return readFile(target, 'utf8');
+  }
+
+  async readFileAt(
+    repo: RepoRef,
+    ref: string,
+    path: string,
+    maxBytes: number,
+  ): Promise<string | null> {
+    const safePath = normalizeRepoPath(path);
+    if (!safePath || !isCommitSha(ref)) return null;
+    try {
+      const g = this.git(repo);
+      // `ls-tree` shows the entry's mode: only regular blobs (100644/100755) —
+      // never symlinks (120000), submodules (160000) or trees (040000).
+      const entry = (await g.raw(['ls-tree', '-z', ref, '--', safePath])).replace(/\0$/, '');
+      const m = entry.match(/^(100644|100755) blob ([0-9a-f]{40})\t(.+)$/s);
+      if (!m || m[3] !== safePath) return null;
+      const objectSha = m[2]!;
+      const size = Number((await g.raw(['cat-file', '-s', objectSha])).trim());
+      if (!Number.isFinite(size) || size > maxBytes) return null;
+      const text = await g.raw(['cat-file', 'blob', objectSha]);
+      return text.includes('\0') ? null : text;
+    } catch {
+      return null; // unknown ref / shallow clone / not a repo → caller falls back
+    }
   }
 }
 

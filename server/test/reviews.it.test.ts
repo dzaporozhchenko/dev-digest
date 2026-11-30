@@ -7,7 +7,7 @@ import { seed } from '../src/db/seed.js';
 import { MockLLMProvider, MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
-import type { Review } from '@devdigest/shared';
+import type { Review, StructuredRequest, StructuredResult } from '@devdigest/shared';
 
 const hasDocker = await dockerAvailable();
 const d = hasDocker ? describe : describe.skip;
@@ -314,5 +314,144 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     // seed has 2 enabled agents; we may have created more above in this PR's ws.
     expect(body.runs.length).toBeGreaterThanOrEqual(2);
     await app.close();
+  });
+
+  describe('intent layer in the review run', () => {
+    const INTENT = {
+      intent: 'Add rate limiting to public endpoints',
+      in_scope: ['limiter middleware'],
+      out_of_scope: ['auth rewrite'],
+      confidence: 0.9,
+    };
+    const intentCalls = (llm: MockLLMProvider) =>
+      llm.calls.filter(
+        (c) => c.method === 'completeStructured' && (c.req as { schemaName: string }).schemaName === 'IntentDerivation',
+      );
+
+    class IntentFailingLLM extends MockLLMProvider {
+      override async completeStructured<T>(req: StructuredRequest<T>): Promise<StructuredResult<T>> {
+        if (req.schemaName === 'IntentDerivation') {
+          this.calls.push({ method: 'completeStructured', req });
+          throw Object.assign(new Error('intent upstream exploded'), { status: 500 });
+        }
+        return super.completeStructured(req);
+      }
+    }
+
+    function intentApp(intentLlm: MockLLMProvider, reviewLlm: MockLLMProvider) {
+      return buildApp({
+        config: config(),
+        db: pg.handle.db,
+        overrides: {
+          embedder: new MockEmbedder(),
+          git: new MockGitClient({ diff: DIFF }),
+          // no GitHub token → linked issues stay `unresolved`, no real network
+          secrets: { get: async () => undefined },
+          llm: { openrouter: intentLlm, openai: reviewLlm, anthropic: reviewLlm },
+        },
+      });
+    }
+
+    it('derives intent ONCE for N agents, caches it, and puts it in every prompt + Live Log', async () => {
+      const intentLlm = new MockLLMProvider('openai', { structuredBySchema: { IntentDerivation: INTENT } });
+      const reviewLlm = new MockLLMProvider('openai', { structured: REVIEW_FIXTURE });
+      const app = await intentApp(intentLlm, reviewLlm);
+      const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+
+      const body = (
+        await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { all: true } })
+      ).json();
+      expect(body.runs.length).toBeGreaterThanOrEqual(2);
+      await waitForPrRuns(pg.handle.db, pr.id, { expected: body.runs.length });
+
+      expect(intentCalls(intentLlm)).toHaveLength(1); // not once per agent
+
+      let withIntent = 0;
+      for (const r of body.runs as { run_id: string }[]) {
+        const trace = (await app.inject({ method: 'GET', url: `/runs/${r.run_id}/trace` })).json();
+        const msgs = trace.log.map((l: { msg: string }) => l.msg).join('\n');
+        expect(msgs).toMatch(/Deriving PR intent \(openrouter\/deepseek\/deepseek-v4-flash\)/);
+        expect(msgs).toMatch(/intent source title: used/);
+        expect(msgs).toMatch(/Intent derived — confidence 0\.45 \(inferred\)/);
+        // tokens, cost and latency are on the same line (metadata only)
+        expect(msgs).toMatch(/Intent derived — .*· 100\/50 tokens · \$0\.0010 · \d+\.\ds/);
+        // Live Log carries metadata only, never source text
+        expect(msgs).not.toContain('Add rate limiting. Closes');
+        if (trace.prompt_assembly.user.includes('## PR intent (derived; confidence: medium 45%')) {
+          withIntent++;
+          expect(trace.prompt_assembly.user).toContain('<untrusted source="pr-intent">');
+          expect(trace.prompt_assembly.user).toContain('Add rate limiting to public endpoints');
+        }
+      }
+      expect(withIntent).toBeGreaterThan(0);
+
+      // a second review of the same PR/head hits the cache → still 1 call
+      const again = (
+        await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { all: true } })
+      ).json();
+      await waitForPrRuns(pg.handle.db, pr.id, { expected: body.runs.length + again.runs.length });
+      expect(intentCalls(intentLlm)).toHaveLength(1);
+      const trace2 = (await app.inject({ method: 'GET', url: `/runs/${again.runs[0].run_id}/trace` })).json();
+      expect(trace2.log.map((l: { msg: string }) => l.msg).join('\n')).toMatch(/Intent cached \(head a1b2c3d/);
+      await app.close();
+    });
+
+    it('an intent failure never fails the review (heuristic intent, exactly one intent call)', async () => {
+      const intentLlm = new IntentFailingLLM('openai');
+      const reviewLlm = new MockLLMProvider('openai', { structured: REVIEW_FIXTURE });
+      const app = await intentApp(intentLlm, reviewLlm);
+      const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+      const agent = (
+        await app.inject({
+          method: 'POST',
+          url: '/agents',
+          payload: { name: 'IntentFail', provider: 'openai', model: 'gpt-4.1', system_prompt: 'sec' },
+        })
+      ).json();
+      const body = (
+        await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } })
+      ).json();
+      const runs = await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+      expect(runs[0]!.status).toBe('done');
+      expect(intentCalls(intentLlm)).toHaveLength(1);
+      const trace = (await app.inject({ method: 'GET', url: `/runs/${body.runs[0].run_id}/trace` })).json();
+      const msgs = trace.log.map((l: { msg: string }) => l.msg).join('\n');
+      expect(msgs).toMatch(/Intent model failed: intent upstream exploded — using heuristic \(confidence 0\.20\)/);
+      expect(trace.prompt_assembly.user).toContain('## PR intent (derived; confidence: low 20%');
+      await app.close();
+    });
+
+    it('a missing intent API key is reported without leaking and the review still completes', async () => {
+      // No openrouter provider injected and no key → ConfigError → heuristic fallback.
+      const reviewLlm = new MockLLMProvider('openai', { structured: REVIEW_FIXTURE });
+      const app = await buildApp({
+        config: config(),
+        db: pg.handle.db,
+        overrides: {
+          embedder: new MockEmbedder(),
+          git: new MockGitClient({ diff: DIFF }),
+          secrets: { get: async () => undefined },
+          llm: { openai: reviewLlm },
+        },
+      });
+      const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+      const agent = (
+        await app.inject({
+          method: 'POST',
+          url: '/agents',
+          payload: { name: 'NoKey', provider: 'openai', model: 'gpt-4.1', system_prompt: 'sec' },
+        })
+      ).json();
+      const body = (
+        await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } })
+      ).json();
+      const runs = await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+      expect(runs[0]!.status).toBe('done');
+      const trace = (await app.inject({ method: 'GET', url: `/runs/${body.runs[0].run_id}/trace` })).json();
+      const msgs = trace.log.map((l: { msg: string }) => l.msg).join('\n');
+      expect(msgs).toContain('Intent model failed: no API key for openrouter');
+      expect(msgs).not.toMatch(/sk-/);
+      await app.close();
+    });
   });
 });

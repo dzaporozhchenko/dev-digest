@@ -16,6 +16,10 @@ export {
   assemblePrompt,
   wrapUntrusted,
   type PromptParts,
+  type PromptIntent,
+  type IntentLevel,
+  intentLevel,
+  INTENT_GUIDANCE,
   type AssembledPrompt,
 } from './prompt.js';
 

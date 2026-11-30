@@ -34,9 +34,21 @@ feeding it — `skills` (M2), `memory` (M7), `specs` (M5), `callers` — plus a
 In the starter the server passes only the diff, system prompt, and repo map; the
 extra slots are omitted, so `assemblePrompt` simply leaves those sections out.
 
+### Derived PR intent (`intent` slot)
+
+`ReviewInput.intent` / `PromptParts.intent` (`PromptIntent`: intent, in/out of scope,
+confidence 0..1, basis, source kind/ref/status) renders a `## PR intent (derived;
+confidence: high|medium|low NN%, basis: …)` section after `## PR description`. The
+trusted `INTENT_GUIDANCE` (flag out-of-scope changes as separate `Out of scope:`
+SUGGESTION findings; never lower the severity of a real defect; no scope findings at
+`low`) sits **outside** the fence; the intent data itself is `wrapUntrusted('pr-intent', …)`
+and length-capped. Present in every map-reduce chunk. Undefined → section omitted and the
+prompt is byte-identical to before. The server derives and caches the intent
+(`server/src/modules/intent`); the engine only renders it. Levels: high ≥ 0.75, medium ≥ 0.45.
+
 ## Public API
 
-Exported from `src/index.ts`: `assemblePrompt` / `wrapUntrusted` (prompt),
+Exported from `src/index.ts`: `assemblePrompt` / `wrapUntrusted` / `intentLevel` / `INTENT_GUIDANCE` (prompt),
 `groundFindings` / `groundingSummary` (grounding), `toJsonSchema` / `extractJson`
 / `parseWithRepair` (structured output), plus the `run` entrypoint and
 `reduce`. Contracts (`Review`, `Finding`, `Verdict`, …) come from

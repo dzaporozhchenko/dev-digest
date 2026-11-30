@@ -64,4 +64,18 @@ describe('routes (no DB)', () => {
     expect(res.json().error.code).toBe('validation_error');
     await app.close();
   });
+
+  it('intent routes validate input before touching the DB (422)', async () => {
+    const app = await buildApp({ config });
+    const bad = await app.inject({ method: 'GET', url: '/pulls/not-a-uuid/intent' });
+    expect(bad.statusCode).toBe(422);
+    expect(bad.json().error.code).toBe('validation_error');
+    const badBody = await app.inject({
+      method: 'POST',
+      url: '/pulls/00000000-0000-4000-8000-000000000000/intent/derive',
+      payload: { force: 'yes' },
+    });
+    expect(badBody.statusCode).toBe(422);
+    await app.close();
+  });
 });

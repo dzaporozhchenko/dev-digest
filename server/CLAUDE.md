@@ -39,6 +39,8 @@ Cross-module data access goes through shared repositories on the container
 - **Reading any file out of a clone must use `readContainedFile`**
   (`platform/contained-read.ts`). A cloned repo is untrusted input: a committed symlink
   can otherwise read `~/.env` into a prompt. Never `readFile(join(clone, rel))`.
+  Exception: `GitClient.readFileAt` reads git objects at a ref (not the working tree) with
+  path/sha/blob-mode/size validation — the sanctioned way to read a file at a specific SHA.
 - **The API is local-only by design**: bound to 127.0.0.1 plus `Host`/`Origin` checks in
   `platform/local-only.ts` (DNS-rebinding guard). Do not relax those checks or widen CORS.
 - **Long work is a job, not a request.** Use `container.jobs` (JobRunner) and stream

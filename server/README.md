@@ -69,6 +69,7 @@ flowchart TB
     polling["polling<br/>/repos/:id/poll"]
   end
   subgraph Review["Review & runs"]
+    intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
   end
   subgraph Agents["Agents & skills"]
@@ -155,6 +156,22 @@ What the reviewer actually sends to the model is assembled in
   default); an answer arriving after the job deadline is discarded, not written. A re-scan replaces only `pending` rows and skips rules the user already
   accepted/rejected. `POST /repos/:id/conventions/skills` saves accepted ids only,
   as `type: convention`, `source: extracted`, with `evidence_files`.
+- **Intent is derived once per PR, deterministic where it matters.** `modules/intent`
+  owns `pr_intent` (no `workspace_id`: every read/write joins `pull_requests`). Before the
+  agent loop `ReviewRunExecutor` calls `IntentService.ensureIntent`: cache hit (same
+  `sha256(head_sha|title|body|provider/model|prompt version)` and an `llm` result) → 0 model
+  calls; otherwise sources are gathered **in code** (title, description, linked issues via
+  `github().getIssue`, same-repo plan docs read at `head_sha` from git objects with the GitHub
+  contents API as fallback, docs added by the PR, branch/commits/changed paths; 24k budget)
+  and **one** structured call to feature model `review_intent` (default
+  `openrouter/deepseek/deepseek-v4-flash`) classifies them. External URLs and ticket keys are
+  only recorded (never fetched); cross-repo issues are `skipped`. Confidence is capped by code
+  (`inferred` ≤ 0.45, `documented` ≤ 0.95; heuristic fallback = 0.2) — the model can only lower
+  it. A failure never blocks the review: the heuristic intent is used (and retried on the next
+  run). `POST /pulls/:id/intent/derive` (202, `{force?}`, 10/min) enqueues `intent.derive`
+  with `retries: 0`; `GET /pulls/:id/intent` returns the cached intent + `stale`. The intent
+  call's cost lives on `pr_intent` only, not in `agent_runs`. Live Log lines carry metadata
+  only (source kind/ref/status/chars), never source text.
 - **Grounding is mandatory.** Every finding must cite a line that exists in the
   diff or it is dropped (`groundFindings`), and the score is recomputed from the
   surviving findings — the model's self-reported score is ignored.

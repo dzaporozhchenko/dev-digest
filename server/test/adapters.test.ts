@@ -105,3 +105,21 @@ describe('pricing / cost discipline', () => {
     expect(estimateCost('some-future-model', 1000, 1000)).toBeNull();
   });
 });
+
+describe('mock adapters — file reads for the intent layer', () => {
+  const repo = { owner: 'a', name: 'b' };
+
+  it('MockGitClient.readFileAt serves configured files within maxBytes, else null', async () => {
+    const git = new MockGitClient({ files: { 'docs/plan.md': 'abcdef' } });
+    expect(await git.readFileAt(repo, 'a1b2c3d4', 'docs/plan.md', 100)).toBe('abcdef');
+    expect(await git.readFileAt(repo, 'a1b2c3d4', 'docs/plan.md', 3)).toBeNull();
+    expect(await git.readFileAt(repo, 'a1b2c3d4', 'other.md', 100)).toBeNull();
+  });
+
+  it('MockGitHubClient.getFileContent records reads and returns null when absent', async () => {
+    const gh = new MockGitHubClient({ fileContents: { 'docs/spec.md': 'spec' } });
+    expect(await gh.getFileContent(repo, 'docs/spec.md', 'a1b2c3d4')).toBe('spec');
+    expect(await gh.getFileContent(repo, 'nope.md', 'a1b2c3d4')).toBeNull();
+    expect(gh.fileReads).toHaveLength(2);
+  });
+});

@@ -36,6 +36,73 @@ export function wrapUntrusted(label: string, content: string): string {
 /** Cap the PR description so a huge author body can't blow the token budget. */
 const MAX_PR_DESCRIPTION_CHARS = 4000;
 
+/** Max lengths applied when rendering the derived intent (the caller may pass more). */
+const MAX_INTENT_CHARS = 600;
+const MAX_INTENT_ITEMS = 10;
+const MAX_INTENT_ITEM_CHARS = 200;
+const MAX_INTENT_SOURCES = 8;
+
+/**
+ * Derived PR intent (resolved value — the caller derives + caches it; the
+ * engine only renders it). Plain structural type: this package has no I/O and
+ * does not depend on the server's contracts.
+ */
+export interface PromptIntent {
+  intent: string;
+  in_scope: string[];
+  out_of_scope: string[];
+  /** 0..1, already capped by the caller's deterministic policy. */
+  confidence: number;
+  basis: 'documented' | 'inferred';
+  /** Only kind/ref/status are rendered — never source content. */
+  sources?: { kind: string; ref: string; status: string }[];
+}
+
+export type IntentLevel = 'high' | 'medium' | 'low';
+
+/** high ≥ 0.75, medium ≥ 0.45, otherwise low. */
+export function intentLevel(confidence: number): IntentLevel {
+  if (confidence >= 0.75) return 'high';
+  if (confidence >= 0.45) return 'medium';
+  return 'low';
+}
+
+/**
+ * TRUSTED instruction for how to use the derived intent. Lives OUTSIDE the
+ * untrusted fence (the intent data itself is inside it).
+ */
+export const INTENT_GUIDANCE =
+  'Use the derived intent below only as CONTEXT for scope. ' +
+  'If a change falls outside in_scope or inside out_of_scope, report it as a SEPARATE finding ' +
+  'whose title starts with "Out of scope:", severity SUGGESTION, quoting the relevant diff; ' +
+  'it must never block the PR. If an in_scope item is not implemented by the diff, mention it ' +
+  'in the summary. The intent NEVER lowers the severity of, or hides, a real defect. ' +
+  'If the confidence level is low, do NOT report any scope findings.';
+
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+
+function renderIntentData(i: PromptIntent): string {
+  const list = (xs: string[]) =>
+    xs.length > 0
+      ? xs
+          .slice(0, MAX_INTENT_ITEMS)
+          .map((x) => `- ${clip(x, MAX_INTENT_ITEM_CHARS)}`)
+          .join('\n')
+      : '- (none)';
+  const lines = [
+    `intent: ${clip(i.intent, MAX_INTENT_CHARS)}`,
+    `in_scope:\n${list(i.in_scope)}`,
+    `out_of_scope:\n${list(i.out_of_scope)}`,
+  ];
+  const sources = (i.sources ?? []).slice(0, MAX_INTENT_SOURCES);
+  if (sources.length > 0) {
+    lines.push(
+      `sources:\n${sources.map((x) => `- ${x.kind} ${x.ref} (${x.status})`).join('\n')}`,
+    );
+  }
+  return lines.join('\n');
+}
+
 export interface PromptParts {
   /** Agent's system prompt (trusted). */
   system: string;
@@ -66,6 +133,13 @@ export interface PromptParts {
    * undefined → section omitted.
    */
   prDescription?: string;
+  /**
+   * Derived PR intent (goal, in/out of scope, confidence). The data is
+   * untrusted (derived from author-controlled text) → delimiter-wrapped; the
+   * usage instruction is trusted and sits outside the fence. Undefined →
+   * section omitted and the prompt is byte-identical to before.
+   */
+  intent?: PromptIntent;
   /** The unified diff / user task (untrusted content). */
   diff: string;
   /** Optional task framing line, e.g. "Review PR #482 '…'". */
@@ -105,6 +179,16 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
   if (parts.task) userSections.push(parts.task);
   if (prDescription) {
     userSections.push(`## PR description\n${wrapUntrusted('pr-description', prDescription)}`);
+  }
+  let intentBlock: string | undefined;
+  if (parts.intent) {
+    const pct = Math.round(Math.min(1, Math.max(0, parts.intent.confidence)) * 100);
+    const level = intentLevel(parts.intent.confidence);
+    intentBlock =
+      `## PR intent (derived; confidence: ${level} ${pct}%, basis: ${parts.intent.basis})\n` +
+      `${INTENT_GUIDANCE}\n` +
+      wrapUntrusted('pr-intent', renderIntentData(parts.intent));
+    userSections.push(intentBlock);
   }
   if (skillsBlock) userSections.push(`## Skills / rules\n${skillsBlock}`);
   if (memoryBlock) userSections.push(`## Relevant memory\n${memoryBlock}`);
