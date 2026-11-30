@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { LLMProvider, StructuredResult } from '@devdigest/shared';
+import type { LLMProvider, StructuredResult, UnifiedDiff } from '@devdigest/shared';
 import { MockLLMProvider, MockGitClient } from '../../server/src/adapters/mocks.js';
 import { reviewPullRequest } from '../src/index.js';
 
@@ -134,5 +134,65 @@ describe('reviewPullRequest (engine)', () => {
     await reviewPullRequest({ systemPrompt: 's', model: 'm', diff, llm: recorder, sessionId: 'sess-abc' });
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((s) => s === 'sess-abc')).toBe(true);
+  });
+});
+
+describe('reviewPullRequest — intent slot', () => {
+  const clean = { verdict: 'approve', summary: 'ok', score: 100, findings: [] };
+  const intent = {
+    intent: 'Add limiter',
+    in_scope: ['limiter'],
+    out_of_scope: [],
+    confidence: 0.5,
+    basis: 'inferred' as const,
+  };
+
+  it('single-pass: intent reaches the prompt and the trace assembly', async () => {
+    const llm = new MockLLMProvider('openai', { structured: clean });
+    const diff = await new MockGitClient().diff();
+    const outcome = await reviewPullRequest({
+      systemPrompt: 's',
+      model: 'm',
+      diff,
+      llm,
+      intent,
+    });
+    const req = llm.calls.find((c) => c.method === 'completeStructured')!.req as {
+      messages: { content: string }[];
+    };
+    expect(req.messages[1]!.content).toContain('## PR intent (derived; confidence: medium 50%');
+    expect(outcome.assembly.user).toContain('## PR intent');
+  });
+
+  it('map-reduce: intent is present in every chunk prompt', async () => {
+    const llm = new MockLLMProvider('openai', { structured: clean });
+    const file = (path: string) => ({
+      path,
+      additions: 1,
+      deletions: 0,
+      hunks: [{ file: path, oldStart: 1, oldLines: 1, newStart: 1, newLines: 2, newLineNumbers: [2] }],
+    });
+    const diff: UnifiedDiff = {
+      raw: [
+        'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,1 +1,2 @@\n x\n+a\n',
+        'diff --git a/b.ts b/b.ts\n--- a/b.ts\n+++ b/b.ts\n@@ -1,1 +1,2 @@\n y\n+b\n',
+      ].join(''),
+      files: [file('a.ts'), file('b.ts')],
+    };
+    expect(diff.files).toHaveLength(2);
+    await reviewPullRequest({
+      systemPrompt: 's',
+      model: 'm',
+      diff,
+      llm,
+      intent,
+      strategy: 'map-reduce',
+    });
+    const calls = llm.calls.filter((c) => c.method === 'completeStructured');
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    for (const c of calls) {
+      const msgs = (c.req as { messages: { content: string }[] }).messages;
+      expect(msgs[1]!.content).toContain('## PR intent');
+    }
   });
 });

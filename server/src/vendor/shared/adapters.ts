@@ -162,6 +162,12 @@ export interface GitHubClient {
   /** The open PR whose head is `branch`, if any (so re-publish reuses it). */
   findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string } | null>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
+  /**
+   * UTF-8 text of a regular file at `ref` (a commit sha) via the contents API.
+   * `null` when it is missing, not a file (dir/symlink/submodule), binary or
+   * over the size cap. Never follows redirects to other hosts.
+   */
+  getFileContent(repo: RepoRef, path: string, ref: string): Promise<string | null>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }
@@ -224,6 +230,14 @@ export interface GitClient {
   blame(repo: RepoRef, path: string): Promise<BlameLine[]>;
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
+  /**
+   * Text of a regular blob at commit `ref` read from git OBJECTS (not the
+   * working tree): only blob modes 100644/100755 (symlinks/submodules/dirs are
+   * refused), at most `maxBytes`, `ref` must be a 7–40 hex sha and `path` a safe
+   * repo-relative path. `null` when unavailable (missing, shallow, too big,
+   * binary, unsafe input) — callers fall back to the GitHub contents API.
+   */
+  readFileAt(repo: RepoRef, ref: string, path: string, maxBytes: number): Promise<string | null>;
   clonePathFor(repo: RepoRef): string;
 }
 

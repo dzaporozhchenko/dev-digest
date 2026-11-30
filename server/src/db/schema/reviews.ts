@@ -52,6 +52,22 @@ export const prIntent = pgTable('pr_intent', {
   intent: text('intent').notNull(),
   inScope: jsonb('in_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   outOfScope: jsonb('out_of_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  /** Deterministically capped confidence (0..1). */
+  confidence: doublePrecision('confidence').notNull().default(0),
+  basis: text('basis', { enum: ['documented', 'inferred'] }).notNull().default('inferred'),
+  derivation: text('derivation', { enum: ['llm', 'heuristic'] }).notNull().default('llm'),
+  /** IntentSource[] — kind/ref/status/chars/reason only, never content. */
+  sources: jsonb('sources').$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+  provider: text('provider'),
+  model: text('model'),
+  tokensIn: integer('tokens_in'),
+  tokensOut: integer('tokens_out'),
+  latencyMs: integer('latency_ms'),
+  costUsd: doublePrecision('cost_usd'),
+  headSha: text('head_sha').notNull().default(''),
+  /** sha256 of the derivation inputs — a mismatch means the intent is stale. */
+  inputHash: text('input_hash').notNull().default(''),
+  derivedAt: timestamp('derived_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const prBrief = pgTable('pr_brief', {

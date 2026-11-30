@@ -13,8 +13,11 @@ import type {
   IssueMeta,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
+import { isCommitSha, normalizeRepoPath } from '../../platform/repo-path.js';
 
 const TIMEOUT = 30_000;
+/** Max size of a file fetched through the contents API (matches the intent plan-doc cap). */
+const MAX_FILE_BYTES = 256 * 1024;
 
 function mapStatus(state: string, merged: boolean | undefined): PrStatus {
   if (merged) return 'merged';
@@ -361,6 +364,36 @@ export class OctokitGitHubClient implements GitHubClient {
       body: res.data.body,
       state: res.data.state,
     };
+  }
+
+  async getFileContent(repo: RepoRef, path: string, ref: string): Promise<string | null> {
+    const safePath = normalizeRepoPath(path);
+    if (!safePath || !isCommitSha(ref)) return null;
+    let data: unknown;
+    try {
+      const res = await withRetry(() =>
+        withTimeout(
+          this.octokit.rest.repos.getContent({
+            owner: repo.owner,
+            repo: repo.name,
+            path: safePath,
+            ref,
+          }),
+          TIMEOUT,
+        ),
+      );
+      data = res.data;
+    } catch (e) {
+      if ((e as { status?: number }).status === 404) return null;
+      throw e;
+    }
+    // Directories come back as arrays; symlinks/submodules as other types.
+    if (Array.isArray(data) || typeof data !== 'object' || data === null) return null;
+    const f = data as { type?: string; size?: number; content?: string; encoding?: string };
+    if (f.type !== 'file' || f.encoding !== 'base64' || typeof f.content !== 'string') return null;
+    if ((f.size ?? 0) > MAX_FILE_BYTES) return null;
+    const text = Buffer.from(f.content, 'base64').toString('utf8');
+    return text.includes('\0') ? null : text;
   }
 
   async currentLogin(): Promise<string> {

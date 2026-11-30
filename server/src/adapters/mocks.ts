@@ -123,6 +123,10 @@ export interface MockGitHubOptions {
   pulls?: PrMeta[];
   detail?: Partial<PrDetail>;
   login?: string;
+  /** Issues returned by getIssue (default: a generic mock issue). */
+  issues?: Record<number, IssueMeta>;
+  /** Files returned by getFileContent, keyed by path (missing → null). */
+  fileContents?: Record<string, string>;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
 }
@@ -230,7 +234,18 @@ export class MockGitHubClient implements GitHubClient {
     return pr ? { url: 'https://github.com/mock/mock/pull/1' } : null;
   }
 
+  public fileReads: { path: string; ref: string }[] = [];
+  public issueReads: number[] = [];
+
+  async getFileContent(_repo: RepoRef, path: string, ref: string): Promise<string | null> {
+    this.fileReads.push({ path, ref });
+    return this.opts.fileContents?.[path] ?? null;
+  }
+
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
+    this.issueReads.push(n);
+    const custom = this.opts.issues?.[n];
+    if (custom) return custom;
     return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
   }
 
@@ -292,6 +307,16 @@ export class MockGitClient implements GitClient {
   }
   async readFile(_repo: RepoRef, path: string): Promise<string> {
     return this.opts.files?.[path] ?? '';
+  }
+  /** Mock: serves `files` regardless of ref (null when the path is absent). */
+  async readFileAt(
+    _repo: RepoRef,
+    _ref: string,
+    path: string,
+    maxBytes: number,
+  ): Promise<string | null> {
+    const t = this.opts.files?.[path];
+    return t !== undefined && t.length <= maxBytes ? t : null;
   }
 }
 

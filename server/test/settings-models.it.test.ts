@@ -59,6 +59,25 @@ d('Settings: feature models + secrets status (Testcontainers pg)', () => {
     await app.close();
   });
 
+  it('review_intent defaults to the cheap openrouter model and honours an override', async () => {
+    const app = await buildApp({ config: config(), db: pg.handle.db, overrides: {} });
+    expect(await resolveFeatureModel(app.container, workspaceId, 'review_intent')).toEqual({
+      provider: 'openrouter',
+      model: 'deepseek/deepseek-v4-flash',
+    });
+    const put = await app.inject({
+      method: 'PUT',
+      url: '/settings',
+      payload: { feature_models: { review_intent: { provider: 'openai', model: 'gpt-4.1-mini' } } },
+    });
+    expect(put.statusCode).toBe(200);
+    expect(await resolveFeatureModel(app.container, workspaceId, 'review_intent')).toEqual({
+      provider: 'openai',
+      model: 'gpt-4.1-mini',
+    });
+    await app.close();
+  });
+
   it('GET /settings/secrets-status returns booleans only — never the key values', async () => {
     const secrets: SecretsProvider = {
       get: async (k) => (k === 'OPENROUTER_API_KEY' ? 'sk-or-secret-value' : undefined),
