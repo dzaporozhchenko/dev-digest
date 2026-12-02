@@ -50,7 +50,11 @@ _(none yet)_
 _Error string → cause → fix. Only errors seen more than once, or whose cause was
 non-obvious._
 
-_(none yet)_
+- **`Cannot read properties of undefined (reading 'skills_meta')` in the integration lane is a
+  pre-existing flake, not your change.** It hits `conventions.it.test.ts` or `skills.it.test.ts`
+  (whichever runs first) intermittently in a full `.it.test` run; the same file passes alone, and a
+  clean `main` worktree reproduced it once in two runs. Rerun `./scripts/gates.sh` before
+  debugging, and only investigate if it fails twice in a row. `server/test/conventions.it.test.ts` · 2026-12-02
 
 ## Open Questions
 

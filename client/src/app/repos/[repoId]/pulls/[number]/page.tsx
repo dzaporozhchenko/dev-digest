@@ -47,6 +47,13 @@ export default function PRDetailPage() {
   const deleteRun = useDeleteRun(prId);
   const liveRunIds = (activeRuns ?? []).map((r) => r.run_id);
   const reviewRunning = liveRunIds.length > 0;
+  // Files changed shows the findings too, and only FindingsTab refreshes reviews on
+  // "run done" — so refetch when the run state flips running → idle (diff tab live update).
+  const wasRunning = React.useRef(false);
+  React.useEffect(() => {
+    if (wasRunning.current && !reviewRunning) refetchReviews();
+    wasRunning.current = reviewRunning;
+  }, [reviewRunning, refetchReviews]);
   const cancel = useCancelRun();
   const invalidateActiveRuns = () => {
     if (prId) qc.invalidateQueries({ queryKey: ["pr-active-runs", prId] });
@@ -167,6 +174,8 @@ export default function PRDetailPage() {
             filesCount={pr.files_count}
             files={pr.files}
             canComment={pr.status === "open"}
+            headSha={pr.head_sha}
+            repoFullName={repoFullName}
           />
         )}
       </div>

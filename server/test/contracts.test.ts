@@ -117,6 +117,14 @@ describe('AI contracts parse fixtures', () => {
     expect(d.groups[0]!.role).toBe('core');
   });
 
+  it('SmartDiff accepts the tests and docs roles', () => {
+    const d = SmartDiff.parse({
+      groups: (['core', 'tests', 'wiring', 'docs', 'boilerplate'] as const).map((role) => ({ role, files: [] })),
+      split_suggestion: { too_big: false, total_lines: 0, proposed_splits: [] },
+    });
+    expect(d.groups.map((g) => g.role)).toEqual(['core', 'tests', 'wiring', 'docs', 'boilerplate']);
+  });
+
   it('Conformance / Onboarding / EvalRun / MemoryItem', () => {
     expect(() =>
       Conformance.parse({
