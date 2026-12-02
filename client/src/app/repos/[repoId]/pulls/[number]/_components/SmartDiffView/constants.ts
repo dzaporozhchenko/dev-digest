@@ -9,6 +9,15 @@ export const ROLE_LABEL_KEY: Record<SmartDiffRole, string> = {
   boilerplate: "smartDiff.boilerplateLabel",
 };
 
+/** `prReview` message key for the one-line role description shown in the group header. */
+export const ROLE_DESC_KEY: Record<SmartDiffRole, string> = {
+  core: "smartDiff.coreDesc",
+  tests: "smartDiff.testsDesc",
+  wiring: "smartDiff.wiringDesc",
+  docs: "smartDiff.docsDesc",
+  boilerplate: "smartDiff.boilerplateDesc",
+};
+
 /** Group marker colour per role (CSS variables from the design system). */
 export const ROLE_COLOR: Record<SmartDiffRole, string> = {
   core: "var(--accent)",
@@ -18,5 +27,5 @@ export const ROLE_COLOR: Record<SmartDiffRole, string> = {
   boilerplate: "var(--text-muted)",
 };
 
-/** Groups that start collapsed (and whose file cards start collapsed once opened). */
+/** Roles whose file cards start collapsed (the group header itself is always shown). */
 export const COLLAPSED_ROLES: readonly SmartDiffRole[] = ["docs", "boilerplate"];

@@ -14,6 +14,9 @@ import { SmartDiffView, latestFindings } from "../SmartDiffView";
 interface DiffTabProps {
   prId: string | null;
   filesCount: number;
+  /** PR-level line totals for the "N files · +A −D" summary. */
+  additions: number;
+  deletions: number;
   files: PrFile[];
   /** Inline commenting is offered only on open PRs (GitHub rejects otherwise). */
   canComment?: boolean;
@@ -21,7 +24,7 @@ interface DiffTabProps {
   repoFullName?: string | null;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment, headSha, repoFullName }: DiffTabProps) {
+export function DiffTab({ prId, filesCount, additions, deletions, files, canComment, headSha, repoFullName }: DiffTabProps) {
   const t = useTranslations("prReview");
   const { data: comments } = usePrComments(prId);
   const create = useCreatePrComment(prId);
@@ -95,7 +98,7 @@ export function DiffTab({ prId, filesCount, files, canComment, headSha, repoFull
           ) : undefined
         }
       >
-        {t("smartDiff.filesChangedTitle", { count: filesCount })}
+        {t("smartDiff.sectionTitle")}
       </SectionLabel>
       <SmartDiffView
         files={files}
@@ -103,6 +106,7 @@ export function DiffTab({ prId, filesCount, files, canComment, headSha, repoFull
         findings={findingsApi}
         commenting={commenting}
         reviewCount={reviewCount}
+        totals={{ files: filesCount, additions, deletions }}
       />
     </section>
   );

@@ -22,13 +22,13 @@ export const s = {
   filePath: {
     fontSize: 13,
     fontWeight: 500,
-    flex: 1,
+    flex: "0 1 auto",
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   } satisfies CSSProperties,
-  fileStat: { fontSize: 12 } satisfies CSSProperties,
+  fileStat: { fontSize: 12, marginLeft: "auto" } satisfies CSSProperties,
   /** 6px "has findings" dot next to the path (separate from the comment count). */
   findingDot: {
     width: 6,

@@ -75,3 +75,17 @@ Patterns are anchored and linear (no nested quantifiers) to avoid ReDoS on untru
 - Findings whose `file` is not in `pr.files` (renamed path) are not shown in the diff — still on Agent runs. Acceptable; mention in PR.
 - Large PRs: FileCard per group keeps existing lazy expand behaviour; no extra cost.
 - Sticky header inside `<main overflow:auto>` (`vendor/ui/shell/AppFrame.tsx:29`) works with `top: 0`; needs an opaque background (`--bg-primary`) and `zIndex: 1`.
+
+## 6. Post-review correction: align with the prototype (2026-12-02)
+
+User review found the UI diverged from `diff.jsx`. Fixed to match it:
+- Toolbar: "N files · +A −D" (PR totals) left, **segmented** Smart/Original switch right
+  (bg-surface pill, active segment bg-elevated, `aria-pressed`) — replaces two ghost Buttons.
+- Section title "Reviewer-ordered diff" (`smartDiff.sectionTitle`).
+- Group header: no chevron, not collapsible; marker + label ("Core logic") + muted role
+  description (`smartDiff.<role>Desc`) + "● N" + "N files", prototype font sizes.
+- docs/boilerplate: group always shown, their **file cards** start collapsed (prototype
+  semantics) — supersedes the Q3 "collapse the whole group" default.
+- File card: finding dot sits right after the path (path no longer `flex: 1`).
+- Not adopted: the "summary" badge / "What this does" row — needs `pseudocode_summary`, an LLM
+  output, which P2 rules out for this view.

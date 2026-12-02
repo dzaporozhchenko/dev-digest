@@ -69,7 +69,13 @@ const TWO_FILES = [
 function renderView(props: { findings: FindingRecord[]; reviewCount: number }) {
   return render(
     <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
-      <SmartDiffView files={FILES} smartDiff={SMART} findings={api(props.findings)} reviewCount={props.reviewCount} />
+      <SmartDiffView
+        files={FILES}
+        smartDiff={SMART}
+        findings={api(props.findings)}
+        reviewCount={props.reviewCount}
+        totals={{ files: 5, additions: 247, deletions: 38 }}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -85,16 +91,25 @@ describe("SmartDiffView", () => {
     expect(within(screen.getByTestId("group-header-wiring")).getByText("0 files")).toBeTruthy();
   });
 
-  it("starts docs and boilerplate collapsed, the rest open; lock file lives in boilerplate", () => {
+  it("starts docs and boilerplate file cards collapsed, the rest open; lock file lives in boilerplate", () => {
     renderView({ findings: NO_FINDINGS, reviewCount: 0 });
-    expect(screen.getByTestId("group-header-core").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("group-header-tests").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByTestId("group-header-docs").getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByTestId("group-header-boilerplate").getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("pnpm-lock.yaml")).toBeNull();
-    fireEvent.click(screen.getByTestId("group-header-boilerplate"));
-    expect(screen.getByText("pnpm-lock.yaml")).toBeTruthy();
-    expect(within(screen.getByTestId("group-header-boilerplate").closest("section")!).getByText("pnpm-lock.yaml")).toBeTruthy();
+    const section = (role: string) => screen.getByTestId(`group-header-${role}`).closest("section")!;
+    // every card header is listed (as in the prototype), only the bodies differ
+    expect(within(section("boilerplate")).getByText("pnpm-lock.yaml")).toBeTruthy();
+    expect(within(section("docs")).getByText("README.md")).toBeTruthy();
+    expect(within(section("boilerplate")).queryByText("added")).toBeNull();
+    expect(within(section("docs")).queryByText("added")).toBeNull();
+    expect(within(section("core")).getAllByText("added")).toHaveLength(2);
+    expect(within(section("tests")).getByText("added")).toBeTruthy();
+  });
+
+  it("shows the role label, its description and the PR summary", () => {
+    renderView({ findings: NO_FINDINGS, reviewCount: 0 });
+    const core = within(screen.getByTestId("group-header-core"));
+    expect(core.getByText("Core logic")).toBeTruthy();
+    expect(core.getByText(/review closely/)).toBeTruthy();
+    expect(screen.getByText("+247")).toBeTruthy();
+    expect(screen.getByText("−38")).toBeTruthy();
   });
 
   it("shows ● N = files with findings on the group header after a review", () => {
@@ -112,7 +127,10 @@ describe("SmartDiffView", () => {
 
   it("Original order lists files in the given (GitHub) order without groups", () => {
     renderView({ findings: NO_FINDINGS, reviewCount: 1 });
+    expect(screen.getByRole("button", { name: "Smart order" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Original order" }));
+    expect(screen.getByRole("button", { name: "Original order" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Smart order" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryAllByTestId(/^group-header-/)).toHaveLength(0);
     const paths = screen.getAllByText(/\.(ts|md|yaml)$/).map((el) => el.textContent);
     expect(paths).toEqual(FILES.map((f) => f.path));
