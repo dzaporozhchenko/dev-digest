@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { PR_HEADER_HEIGHT_VAR } from "../PrDetailHeader";
 
 /** Co-located styles for SmartDiffView — sizes mirror the design prototype (diff.jsx). */
 export const s = {
@@ -31,7 +32,8 @@ export const s = {
   group: { marginBottom: 18 } satisfies CSSProperties,
   groupHeader: (empty: boolean): CSSProperties => ({
     position: "sticky",
-    top: 0,
+    // stick right under the (also sticky) PR header, which publishes its height
+    top: `var(${PR_HEADER_HEIGHT_VAR}, 0px)`,
     zIndex: 1,
     display: "flex",
     alignItems: "center",
