@@ -22,13 +22,39 @@ export const s = {
   filePath: {
     fontSize: 13,
     fontWeight: 500,
-    flex: 1,
+    flex: "0 1 auto",
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   } satisfies CSSProperties,
-  fileStat: { fontSize: 12 } satisfies CSSProperties,
+  fileStat: { fontSize: 12, marginLeft: "auto" } satisfies CSSProperties,
+  /** 6px "has findings" dot next to the path (separate from the comment count). */
+  findingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: "50%",
+    background: "var(--crit)",
+    flexShrink: 0,
+  } satisfies CSSProperties,
+  /** 3px severity stripe on the left edge of a line row. */
+  findingStripe: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+  } satisfies CSSProperties,
+  /** Severity icon + word on the right of a line row. */
+  findingTag: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+    paddingRight: 12,
+    fontSize: 10.5,
+    fontWeight: 600,
+  } satisfies CSSProperties,
   addText: { color: "var(--code-add-text)" } satisfies CSSProperties,
   delText: { color: "var(--code-del-text)" } satisfies CSSProperties,
   fileBody: {
