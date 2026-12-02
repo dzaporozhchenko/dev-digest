@@ -27,5 +27,6 @@ export const ROLE_COLOR: Record<SmartDiffRole, string> = {
   boilerplate: "var(--text-muted)",
 };
 
-/** Roles whose file cards start collapsed (the group header itself is always shown). */
+/** Roles whose group starts collapsed (and whose file cards, once opened, start
+ *  collapsed unless they carry findings). */
 export const COLLAPSED_ROLES: readonly SmartDiffRole[] = ["docs", "boilerplate"];

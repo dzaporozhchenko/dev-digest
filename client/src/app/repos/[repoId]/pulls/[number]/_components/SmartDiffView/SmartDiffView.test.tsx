@@ -91,16 +91,43 @@ describe("SmartDiffView", () => {
     expect(within(screen.getByTestId("group-header-wiring")).getByText("0 files")).toBeTruthy();
   });
 
-  it("starts docs and boilerplate file cards collapsed, the rest open; lock file lives in boilerplate", () => {
+  it("groups are accordions: docs and boilerplate start collapsed, the lock file lives in boilerplate", () => {
     renderView({ findings: NO_FINDINGS, reviewCount: 0 });
-    const section = (role: string) => screen.getByTestId(`group-header-${role}`).closest("section")!;
-    // every card header is listed (as in the prototype), only the bodies differ
+    const header = (role: string) => screen.getByTestId(`group-header-${role}`);
+    const section = (role: string) => header(role).closest("section")!;
+    expect(header("core").getAttribute("aria-expanded")).toBe("true");
+    expect(header("tests").getAttribute("aria-expanded")).toBe("true");
+    expect(header("docs").getAttribute("aria-expanded")).toBe("false");
+    expect(header("boilerplate").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("pnpm-lock.yaml")).toBeNull();
+
+    fireEvent.click(header("boilerplate"));
+    expect(header("boilerplate").getAttribute("aria-expanded")).toBe("true");
     expect(within(section("boilerplate")).getByText("pnpm-lock.yaml")).toBeTruthy();
-    expect(within(section("docs")).getByText("README.md")).toBeTruthy();
+    // its card starts collapsed (no findings) — header only, no code lines
     expect(within(section("boilerplate")).queryByText("added")).toBeNull();
-    expect(within(section("docs")).queryByText("added")).toBeNull();
-    expect(within(section("core")).getAllByText("added")).toHaveLength(2);
-    expect(within(section("tests")).getByText("added")).toBeTruthy();
+
+    fireEvent.click(header("core"));
+    expect(header("core").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("src/a.ts")).toBeNull();
+    fireEvent.keyDown(header("core"), { key: "Enter" });
+    expect(header("core").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps ● N visible on a collapsed group and opens a finding-carrying card inside it", () => {
+    renderView({ findings: [finding("9", "README.md", 2)], reviewCount: 1 });
+    const docs = screen.getByTestId("group-header-docs");
+    expect(docs.getAttribute("aria-expanded")).toBe("false");
+    expect(within(docs).getByTitle("1 file(s) with findings").textContent).toBe("1");
+    fireEvent.click(docs);
+    expect(within(docs.closest("section")!).getByText("Title 9")).toBeTruthy();
+  });
+
+  it("an empty group is not expandable", () => {
+    renderView({ findings: NO_FINDINGS, reviewCount: 0 });
+    const wiring = screen.getByTestId("group-header-wiring");
+    fireEvent.click(wiring);
+    expect(wiring.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("shows the role label, its description and the PR summary", () => {

@@ -54,12 +54,15 @@ export function FileCard({
   file: PrFile;
   commenting?: DiffCommentApi;
   findings?: DiffFindingsApi;
-  /** Start collapsed regardless of size (Smart Diff docs / boilerplate groups). */
+  /** Start collapsed regardless of size (Smart Diff docs / boilerplate groups) —
+   *  unless the file has review findings, which open it (as in the prototype). */
   collapsed?: boolean;
 }) {
   const t = useTranslations("shell");
-  const [open, setOpen] = React.useState(
-    !collapsed && (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+  const [open, setOpen] = React.useState(() =>
+    collapsed
+      ? (findings?.findings ?? []).some((f) => f.file === file.path)
+      : (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 

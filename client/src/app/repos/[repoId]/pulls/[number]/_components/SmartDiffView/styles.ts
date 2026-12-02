@@ -39,7 +39,15 @@ export const s = {
     padding: "6px 0",
     marginBottom: 8,
     background: "var(--bg-primary)",
+    cursor: empty ? "default" : "pointer",
+    userSelect: "none",
     opacity: empty ? 0.5 : 1,
+  }),
+  chevron: (open: boolean): CSSProperties => ({
+    flexShrink: 0,
+    color: "var(--text-muted)",
+    transform: open ? "rotate(90deg)" : "none",
+    transition: "transform .12s",
   }),
   marker: (color: string): CSSProperties => ({
     width: 8,

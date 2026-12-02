@@ -89,3 +89,11 @@ User review found the UI diverged from `diff.jsx`. Fixed to match it:
 - File card: finding dot sits right after the path (path no longer `flex: 1`).
 - Not adopted: the "summary" badge / "What this does" row — needs `pseudocode_summary`, an LLM
   output, which P2 rules out for this view.
+
+## 7. Groups are accordions (user screenshots, 2026-12-02)
+
+Supersedes the "not collapsible" bullet of §6. Each role group header is an accordion
+(chevron before the marker, click / Enter / Space, `aria-expanded`); docs and boilerplate
+start collapsed, the rest open; "● N" and "N files" stay visible when collapsed; empty
+groups are dimmed and not expandable. Inside a collapsed-by-default group, file cards start
+collapsed unless they carry findings (prototype rule `open = finding_lines.length > 0`).
