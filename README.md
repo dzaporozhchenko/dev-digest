@@ -88,6 +88,8 @@ These are intentionally **not** in the starter — each milestone adds one back:
 | M7 | Multi-agent review · Run Trace / Live Log · Persistent memory · per-agent stats |
 | M8 | Plugin export/import · Agent performance dashboard · weekly digest |
 
+> **M4 note:** the `devdigest-mcp` server lives in [`mcp/`](mcp/README.md) (`cd mcp && npm ci`, then Claude Code loads it from `.mcp.json`; requires the running stack). Its `get_blast_radius` tool is only a stub that returns `not_implemented`; Blast Radius itself is not built.
+
 ## Prerequisites
 
 - **Node** ≥ 22 · **pnpm** ≥ 10 (`npm i -g pnpm`) · **Docker** (for Postgres)

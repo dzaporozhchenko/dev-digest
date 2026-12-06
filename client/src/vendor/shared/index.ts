@@ -27,4 +27,5 @@ export * from './contracts/productionize.js';
 export * from './contracts/skills.js';
 export * from './contracts/conventions.js';
 export * from './contracts/intent.js';
+export * from './contracts/mcp-lookups.js';
 export * from './adapters.js';

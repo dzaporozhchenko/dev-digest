@@ -15,6 +15,9 @@ import {
   Settings,
   Repo,
   PrDetail,
+  RunDetail,
+  PrRef,
+  PrLookupQuery,
 } from '@devdigest/shared';
 
 /**
@@ -214,5 +217,70 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('MCP lookup contracts', () => {
+  const run = {
+    run_id: 'r1',
+    pr_id: 'p1',
+    agent_id: 'a1',
+    agent_name: 'Sec',
+    provider: 'openai',
+    model: 'gpt-4.1',
+    status: 'running',
+    error: null,
+    duration_ms: null,
+    tokens_in: null,
+    tokens_out: null,
+    cost_usd: null,
+    findings_count: null,
+    grounding: null,
+    ran_at: null,
+    score: null,
+    blockers: null,
+  };
+
+  it('RunDetail parses a running run (no review) and a done run with a review', () => {
+    expect(RunDetail.parse({ run, review: null }).review).toBeNull();
+    const review = {
+      id: 'rv1',
+      pr_id: 'p1',
+      agent_id: 'a1',
+      run_id: 'r1',
+      agent_name: 'Sec',
+      kind: 'review',
+      verdict: 'request_changes',
+      summary: 's',
+      score: 65,
+      model: 'gpt-4.1',
+      cost_usd: null,
+      tokens_in: 1,
+      tokens_out: 1,
+      created_at: '2026-01-01T00:00:00.000Z',
+      findings: [],
+    };
+    expect(RunDetail.parse({ run: { ...run, status: 'done' }, review }).review?.id).toBe('rv1');
+    expect(() => RunDetail.parse({ run: { ...run, pr_id: undefined }, review: null })).toThrow();
+  });
+
+  it('PrRef parses an imported PR', () => {
+    expect(() =>
+      PrRef.parse({
+        id: 'p1',
+        repo_id: 'r1',
+        repo_full_name: 'acme/payments-api',
+        number: 482,
+        title: 't',
+        author: 'a',
+        head_sha: 'abc',
+      }),
+    ).not.toThrow();
+  });
+
+  it('PrLookupQuery coerces number and rejects a malformed repo', () => {
+    expect(PrLookupQuery.parse({ repo: 'acme/payments-api', number: '482' }).number).toBe(482);
+    expect(() => PrLookupQuery.parse({ repo: 'bad', number: '1' })).toThrow();
+    expect(() => PrLookupQuery.parse({ repo: 'a/b', number: '0' })).toThrow();
   });
 });

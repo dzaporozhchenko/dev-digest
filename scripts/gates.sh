@@ -3,9 +3,9 @@
 # so the implementer, plan-verifier and the main session do not re-run identical suites.
 #
 # Usage: scripts/gates.sh [--check] [--no-it] [pkg ...]
-#   pkg      server | client | reviewer-core | e2e. Default: packages touched by the
+#   pkg      server | client | reviewer-core | mcp | e2e. Default: packages touched by the
 #            working tree vs HEAD, expanded by dependency edges (reviewer-core -> server,
-#            server/src/vendor/shared -> reviewer-core). Nothing touched -> all but e2e.
+#            server/src/vendor/shared -> reviewer-core, mcp). Nothing touched -> all but e2e, mcp.
 #   --check  if the code hash is unchanged since the last run and that run covered the
 #            requested packages, print the cached summary instead of re-running.
 #   --no-it  skip server *.it.test.ts (no Docker).
@@ -20,14 +20,14 @@ ROOT=$(git rev-parse --show-toplevel) || exit 1
 cd "$ROOT" || exit 1
 OUT="$(git rev-parse --absolute-git-dir)/devdigest-gates"
 mkdir -p "$OUT"
-PKGS_ALL="reviewer-core server client e2e"
+PKGS_ALL="reviewer-core server client mcp e2e"
 
 check=0; it=1; req=""
 for a in "$@"; do
   case "$a" in
     --check) check=1 ;;
     --no-it) it=0 ;;
-    server|client|reviewer-core|e2e) req="$req $a" ;;
+    server|client|reviewer-core|mcp|e2e) req="$req $a" ;;
     -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "gates: unknown argument '$a'" >&2; exit 64 ;;
   esac
@@ -44,7 +44,7 @@ if [ -z "$req" ]; then
   for p in $PKGS_ALL; do
     printf '%s\n' "$files" | grep -q "^$p/" && req="$req $p"
   done
-  printf '%s\n' "$files" | grep -q '^server/src/vendor/shared/' && req="$req reviewer-core"
+  printf '%s\n' "$files" | grep -q '^server/src/vendor/shared/' && req="$req reviewer-core mcp"
   has "$req" reviewer-core && req="$req server"
   [ -z "$req" ] && req="reviewer-core server client"
 fi
@@ -124,6 +124,13 @@ for p in $pkgs; do
       need_deps client "cd client && npx -y pnpm@10 install --frozen-lockfile" || continue
       run "client typecheck" client npx -y pnpm@10 typecheck
       run "client test" client npx -y pnpm@10 test ;;
+    mcp)
+      # mcp type-checks @devdigest/shared from server/src/vendor/shared, whose `zod` (v3)
+      # resolves from server/node_modules by file location.
+      need_deps server "cd server && pnpm install --frozen-lockfile" || continue
+      need_deps mcp "cd mcp && npm ci" || continue
+      run "mcp typecheck" mcp npm run typecheck
+      run "mcp test" mcp npm test ;;
     e2e)
       need_deps e2e "cd e2e && npm ci" || continue
       run "e2e typecheck" e2e npm run typecheck ;;

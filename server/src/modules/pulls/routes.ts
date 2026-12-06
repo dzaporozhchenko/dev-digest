@@ -2,18 +2,20 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { PrMeta, PrDetail, GitHubClient, PrReviewComment } from '@devdigest/shared';
-import { PrCommentInput } from '@devdigest/shared';
+import { PrCommentInput, PrLookupQuery, PrRef } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import { deriveReviewStatus } from './status.js';
+import { findPullByRepoAndNumber } from './repository.js';
 
 /**
  * F1 — pulls module. PR import via Octokit (list + per-PR detail).
  *   GET /repos/:id/pulls → list PRs for a repo (open + recently merged/closed,
  *                          synced from GitHub, persisted). `status` is GitHub's
  *                          merge state (open/merged/closed).
+ *   GET /pulls/lookup?repo=&number= → PrRef of an already-imported PR (persisted only, no GitHub)
  *   GET /pulls/:id       → full PR detail (diff/files, commits, body, linked issue)
  *
  * Import is idempotent (unique repo_id+number). Review trigger is MANUAL
@@ -167,6 +169,23 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
       };
     });
   });
+
+  // Static segment: does not conflict with `/pulls/:id` (find-my-way prefers static).
+  app.get(
+    '/pulls/lookup',
+    { schema: { querystring: PrLookupQuery, response: { 200: PrRef } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      const pr = await findPullByRepoAndNumber(
+        container.db,
+        workspaceId,
+        req.query.repo,
+        req.query.number,
+      );
+      if (!pr) throw new NotFoundError('Pull request not imported');
+      return pr;
+    },
+  );
 
   app.get('/pulls/:id', { schema: { params: IdParams } }, async (req): Promise<PrDetail> => {
     const { workspaceId } = await getContext(container, req);
