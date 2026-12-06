@@ -70,6 +70,7 @@ flowchart TB
   end
   subgraph Review["Review & runs"]
     intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
+    smartDiff["smart-diff<br/>/pulls/:id/smart-diff (files by role, no LLM)"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
   end
   subgraph Agents["Agents & skills"]

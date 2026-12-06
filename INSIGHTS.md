@@ -30,7 +30,13 @@ _(none yet)_
 
 _Structural facts about this code that are not written down elsewhere._
 
-_(none yet)_
+- **The design prototype is a gzip+base64 bundle; decode the screen's `.jsx` and diff it
+  against the UI before calling a UI task done.** `DevDigest Design (standalone).html` keeps
+  every screen in `<script type="__bundler/manifest">` (base64, gzip when `compressed`);
+  one file per screen (e.g. `diff.jsx`, `FilesTab` in the PR-detail screen) holds the exact
+  sizes, labels and control shapes. In L04 the plan "mapped" a segmented Smart/Original switch
+  to two ghost `Button`s and dropped role descriptions; gates and a browser smoke both passed
+  and the user caught it. Compare screenshot-to-prototype, not just behaviour. `docs/plans/L04-smart-diff.notes.md` · 2026-12-02
 
 ## Tool & Library Notes
 

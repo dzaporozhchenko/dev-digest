@@ -5,12 +5,14 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
 import { parsePatch, type Line } from "../helpers";
 import {
   buildThreads,
   keysForLine,
+  partitionByKey,
   partitionThreads,
   type CommentThread,
   type DiffCommentApi,
@@ -18,6 +20,8 @@ import {
 import { s, chevronFor } from "../styles";
 import { CodeLine } from "../CodeLine";
 import { OutdatedComments } from "../OutdatedComments";
+import { UnanchoredFindings } from "../UnanchoredFindings";
+import type { DiffFindingsApi } from "../findings";
 
 /** Threads anchored to a given parsed line (RIGHT=new, LEFT=old). */
 function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): CommentThread[] {
@@ -30,10 +34,35 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
   return out;
 }
 
-export function FileCard({ file, commenting }: { file: PrFile; commenting?: DiffCommentApi }) {
+/** Findings anchored to a given parsed line (findings are keyed `RIGHT:<start_line>`). */
+function findingsForLine(ln: Line, matched: Map<string, FindingRecord[]>): FindingRecord[] {
+  if (matched.size === 0) return [];
+  const out: FindingRecord[] = [];
+  for (const key of keysForLine(ln)) {
+    const list = matched.get(key);
+    if (list) out.push(...list);
+  }
+  return out;
+}
+
+export function FileCard({
+  file,
+  commenting,
+  findings,
+  collapsed,
+}: {
+  file: PrFile;
+  commenting?: DiffCommentApi;
+  findings?: DiffFindingsApi;
+  /** Start collapsed regardless of size (Smart Diff docs / boilerplate groups) —
+   *  unless the file has review findings, which open it (as in the prototype). */
+  collapsed?: boolean;
+}) {
   const t = useTranslations("shell");
-  const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+  const [open, setOpen] = React.useState(() =>
+    collapsed
+      ? (findings?.findings ?? []).some((f) => f.file === file.path)
+      : (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 
@@ -48,6 +77,20 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
     return partitionThreads(fileThreads, renderedKeys);
   }, [comments, file.path, lines]);
 
+  // Same split for the review findings: anchored to a rendered line vs. not in the patch.
+  const allFindings = findings?.findings;
+  const { matchedFindings, unanchored, fileFindingCount } = React.useMemo(() => {
+    const forFile = (allFindings ?? []).filter((f) => f.file === file.path);
+    const renderedKeys = new Set<string>();
+    for (const ln of lines) for (const k of keysForLine(ln)) renderedKeys.add(k);
+    const { matched: m, unmatched } = partitionByKey(
+      forFile,
+      (f) => `RIGHT:${f.start_line}`,
+      renderedKeys,
+    );
+    return { matchedFindings: m, unanchored: unmatched, fileFindingCount: forFile.length };
+  }, [allFindings, file.path, lines]);
+
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
     : 0;
@@ -60,6 +103,15 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
         <span className="mono" style={s.filePath}>
           {file.path}
         </span>
+        {findings && fileFindingCount > 0 && (
+          <span
+            role="img"
+            data-testid="file-finding-dot"
+            title={findings.labels.fileDot}
+            aria-label={findings.labels.fileDot}
+            style={s.findingDot}
+          />
+        )}
         <span className="mono tnum" style={s.fileStat}>
           <span style={s.addText}>+{file.additions}</span>{" "}
           <span style={s.delText}>−{file.deletions}</span>
@@ -85,10 +137,13 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
                 path={file.path}
                 threads={threadsForLine(ln, matched)}
                 commenting={commenting}
+                findings={findings}
+                lineFindings={findingsForLine(ln, matchedFindings)}
               />
             ))
           )}
           {commenting && commenting.showComments && <OutdatedComments threads={outdated} />}
+          {findings && findings.show && <UnanchoredFindings findings={unanchored} api={findings} />}
         </div>
       )}
     </div>

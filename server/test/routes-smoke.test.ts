@@ -78,4 +78,12 @@ describe('routes (no DB)', () => {
     expect(badBody.statusCode).toBe(422);
     await app.close();
   });
+
+  it('smart-diff route validates the id before touching the DB (422)', async () => {
+    const app = await buildApp({ config });
+    const bad = await app.inject({ method: 'GET', url: '/pulls/not-a-uuid/smart-diff' });
+    expect(bad.statusCode).toBe(422);
+    expect(bad.json().error.code).toBe('validation_error');
+    await app.close();
+  });
 });
