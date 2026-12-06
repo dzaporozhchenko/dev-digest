@@ -1,0 +1,67 @@
+# mcp suite — the DevDigest MCP server (@devdigest/mcp): a stdio adapter over the
+# local HTTP API. Tests are hermetic units + in-memory MCP client/server pairs
+# (HTTP is a fake `fetch`). Uses npm (package-lock.json).
+#
+# server/src/vendor/shared/** is in the path filter because mcp aliases
+# @devdigest/shared to it (type-only imports) at type-check time. Those files
+# import `zod` v3, which resolves from server/node_modules by file location — so
+# the job also installs server's deps (pnpm), next to mcp's own (npm).
+name: mcp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - 'server/package.json'
+      - 'server/pnpm-lock.yaml'
+      - '.github/workflows/mcp.yml'
+  pull_request:
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - 'server/package.json'
+      - 'server/pnpm-lock.yaml'
+      - '.github/workflows/mcp.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      # Types of @devdigest/shared need server's zod v3 (resolved by file location).
+      - name: Install server deps
+        working-directory: server
+        run: pnpm install --frozen-lockfile
+
+      - name: Install mcp deps
+        working-directory: mcp
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: mcp
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: mcp
+        run: npm test

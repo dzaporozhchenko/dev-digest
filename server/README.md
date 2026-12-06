@@ -65,12 +65,12 @@ Each module owns its routes (`modules/<name>/routes.ts`). Grouped by domain:
 flowchart TB
   subgraph Repos_PRs["Repos & PRs"]
     repos["repos<br/>/repos"]
-    pulls["pulls<br/>/pulls/:id · /pulls/:id/comments"]
+    pulls["pulls<br/>/pulls/:id · /pulls/lookup · /pulls/:id/comments"]
     polling["polling<br/>/repos/:id/poll"]
   end
   subgraph Review["Review & runs"]
     intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
-    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
+    reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
   end
   subgraph Agents["Agents & skills"]
     agents["agents<br/>/agents · /agents/:id<br/>/agents/:id/skills · /agents/:id/skills/:skillId"]

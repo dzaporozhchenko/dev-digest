@@ -16,6 +16,7 @@ Node ≥22 · TypeScript 5.9 (`strict`, `noUncheckedIndexedAccess`) · Zod 3.25
 | `@devdigest/web` :3000 | `client/` | Next.js 15 App Router · React 19 · TanStack Query 5 · Tailwind 4 | pnpm |
 | `@devdigest/reviewer-core` | `reviewer-core/` | pure TS review engine (no I/O) | npm |
 | `@devdigest/e2e` | `e2e/` | Vercel agent-browser (JSON specs, no Playwright) | npm |
+| `@devdigest/mcp` | `mcp/` | MCP SDK v2 · zod 4 · stdio (HTTP adapter over the API) | npm |
 
 ## Commands
 
@@ -27,6 +28,7 @@ cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'   # unit (no Docke
 cd server && pnpm exec vitest run .it.test                      # integration (needs Docker)
 cd client && pnpm test && pnpm typecheck
 cd reviewer-core && npm test
+cd mcp && npm ci && npm test && npm run typecheck   # typecheck needs server/node_modules
 ./scripts/gates.sh [--check] [--no-it] [pkg…]  # all gates for touched packages, cached by code hash
 ./scripts/review-diff.sh [base] [pathspec…]   # one indexed diff bundle for reviewer agents (in .git/)
 ```
@@ -41,6 +43,7 @@ server/         Fastify API + engine; repo-intel indexer lives in src/modules/re
 client/         Next.js studio
 reviewer-core/  diff → prompt → LLM → grounded findings (no DB/GitHub/FS)
 e2e/            deterministic browser flows
+mcp/            MCP server (stdio adapter over the HTTP API; see mcp/README.md)
 docs/agent-prompts/   system prompts shipped with the built-in review agents
 scripts/        dev.sh (local bootstrap) · e2e.sh (hermetic e2e) · gates.sh · review-diff.sh
 .claude/skills/ vendored skills, pinned by hash in skills-lock.json
@@ -68,7 +71,7 @@ duplicated here and load lazily when you work in that directory.
 ## Insights
 
 Before working in a module, read its `INSIGHTS.md` (root, `client/`, `server/`,
-`reviewer-core/`, `e2e/`) — durable, append-only lessons from past sessions that are not
+`reviewer-core/`, `e2e/`, `mcp/`) — durable, append-only lessons from past sessions that are not
 conventions (`CLAUDE.md`) or reference (`README.md`). At the end of a task, append anything
 a future session would act on; most sessions add nothing, and that is the expected outcome.
 Rules and the admission filter: `.claude/skills/engineering-insights/SKILL.md`.

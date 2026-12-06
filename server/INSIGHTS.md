@@ -36,7 +36,11 @@ _Non-obvious approaches that succeeded where the obvious one didn't._
 
 _Structural facts about this code that are not written down elsewhere._
 
-_(none yet)_
+- **An it-test that needs a `running` agent run must insert it AFTER `buildApp()`.**
+  `buildApp()` awaits `reapStaleRunningRuns` on boot and marks every `agent_runs` row with
+  status `running` as failed, so a row inserted before the app is built is already reaped
+  when the test reads it. Build the app first, then insert the row.
+  `server/test/runs-lookup.it.test.ts:100-106`, `server/src/app.ts:82` · 2026-12-06
 
 ## Tool & Library Notes
 

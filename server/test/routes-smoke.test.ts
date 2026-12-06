@@ -78,4 +78,16 @@ describe('routes (no DB)', () => {
     expect(badBody.statusCode).toBe(422);
     await app.close();
   });
+
+  it('run + PR lookup routes validate input before touching the DB (422)', async () => {
+    const app = await buildApp({ config });
+    const badRun = await app.inject({ method: 'GET', url: '/runs/not-a-uuid' });
+    expect(badRun.statusCode).toBe(422);
+    expect(badRun.json().error.code).toBe('validation_error');
+    const badRepo = await app.inject({ method: 'GET', url: '/pulls/lookup?repo=x&number=1' });
+    expect(badRepo.statusCode).toBe(422);
+    const badNumber = await app.inject({ method: 'GET', url: '/pulls/lookup?repo=a/b&number=0' });
+    expect(badNumber.statusCode).toBe(422);
+    await app.close();
+  });
 });
