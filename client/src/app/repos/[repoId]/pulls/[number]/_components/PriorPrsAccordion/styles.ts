@@ -1,0 +1,57 @@
+import type { CSSProperties } from "react";
+
+/** Co-located styles for PriorPrsAccordion — mirrors HistoryAccordion/HistoryRow in the design prototype. */
+export const s = {
+  box: { border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" } satisfies CSSProperties,
+  header: (open: boolean): CSSProperties => ({
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    padding: "9px 12px",
+    border: "none",
+    cursor: "pointer",
+    fontFamily: "inherit",
+    color: "var(--text-primary)",
+    textAlign: "left",
+    background: open ? "var(--bg-surface)" : "transparent",
+  }),
+  title: { fontSize: 12.5, fontWeight: 600 } satisfies CSSProperties,
+  chevron: (open: boolean): CSSProperties => ({
+    marginLeft: "auto",
+    color: "var(--text-muted)",
+    transform: open ? "rotate(180deg)" : "none",
+    transition: "transform .15s",
+  }),
+  body: { borderTop: "1px solid var(--border)", padding: "4px 0" } satisfies CSSProperties,
+  empty: { padding: "10px 14px", fontSize: 12.5, color: "var(--text-muted)" } satisfies CSSProperties,
+  row: (last: boolean): CSSProperties => ({
+    display: "flex",
+    gap: 12,
+    padding: "10px 14px",
+    borderBottom: last ? "none" : "1px solid var(--border)",
+  }),
+  rail: { display: "flex", flexDirection: "column", alignItems: "center", paddingTop: 3 } satisfies CSSProperties,
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 99,
+    background: "var(--text-muted)",
+    border: "2px solid var(--bg-elevated)",
+  } satisfies CSSProperties,
+  line: { width: 1, flex: 1, background: "var(--border)", marginTop: 2 } satisfies CSSProperties,
+  main: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  titleRow: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } satisfies CSSProperties,
+  prNum: { fontSize: 12, color: "var(--accent-text)" } satisfies CSSProperties,
+  prTitle: { fontSize: 13, fontWeight: 600 } satisfies CSSProperties,
+  meta: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    margin: "4px 0 0",
+    fontSize: 11.5,
+    color: "var(--text-muted)",
+    flexWrap: "wrap",
+  } satisfies CSSProperties,
+  notes: { fontSize: 12.5, lineHeight: 1.5, color: "var(--text-secondary)", marginTop: 6 } satisfies CSSProperties,
+};

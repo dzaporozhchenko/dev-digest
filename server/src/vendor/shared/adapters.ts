@@ -140,6 +140,14 @@ export interface CommitFilesPayload {
   files: CommitFile[];
 }
 
+/** A merged PR as returned by the commit → PR lookup. */
+export interface MergedPullRef {
+  number: number;
+  title: string;
+  author: string;
+  merged_at: string;
+}
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -168,6 +176,10 @@ export interface GitHubClient {
    * over the size cap. Never follows redirects to other hosts.
    */
   getFileContent(repo: RepoRef, path: string, ref: string): Promise<string | null>;
+  /** Newest-first shas of commits on the default branch that touched `path` (at most `limit`). */
+  listCommitShasForPath(repo: RepoRef, path: string, limit: number): Promise<string[]>;
+  /** Merged PRs associated with a commit (squash/merge commits resolve to their PR). */
+  listMergedPullsForCommit(repo: RepoRef, sha: string): Promise<MergedPullRef[]>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

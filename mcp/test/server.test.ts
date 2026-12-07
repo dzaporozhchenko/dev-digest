@@ -20,7 +20,7 @@ describe('tools/list', () => {
     }
   });
 
-  it('declares explicit annotations; all but the blast stub have an outputSchema', async () => {
+  it('declares explicit annotations and an outputSchema on every tool', async () => {
     const { client } = await connect({});
     const byName = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t]));
     for (const name of ORDER) {
@@ -29,8 +29,7 @@ describe('tools/list', () => {
       for (const k of ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'] as const) {
         expect(typeof a?.[k], `${name}.${k}`).toBe('boolean');
       }
-      if (name === 'get_blast_radius') expect(byName[name]?.outputSchema).toBeUndefined();
-      else expect(byName[name]?.outputSchema, name).toBeDefined();
+      expect(byName[name]?.outputSchema, name).toBeDefined();
     }
     expect(byName.run_agent_on_pr?.annotations).toMatchObject({
       readOnlyHint: false,

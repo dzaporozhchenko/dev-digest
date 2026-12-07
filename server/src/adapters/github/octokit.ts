@@ -11,6 +11,7 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  MergedPullRef,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 import { isCommitSha, normalizeRepoPath } from '../../platform/repo-path.js';
@@ -394,6 +395,49 @@ export class OctokitGitHubClient implements GitHubClient {
     if ((f.size ?? 0) > MAX_FILE_BYTES) return null;
     const text = Buffer.from(f.content, 'base64').toString('utf8');
     return text.includes('\0') ? null : text;
+  }
+
+  async listCommitShasForPath(repo: RepoRef, path: string, limit: number): Promise<string[]> {
+    const safePath = normalizeRepoPath(path);
+    if (!safePath) return [];
+    const res = await withRetry(() =>
+      withTimeout(
+        this.octokit.rest.repos.listCommits({
+          owner: repo.owner,
+          repo: repo.name,
+          path: safePath,
+          per_page: Math.min(Math.max(limit, 1), 100),
+        }),
+        TIMEOUT,
+      ),
+    );
+    return res.data.map((c) => c.sha).slice(0, limit);
+  }
+
+  async listMergedPullsForCommit(repo: RepoRef, sha: string): Promise<MergedPullRef[]> {
+    if (!isCommitSha(sha)) return [];
+    const res = await withRetry(() =>
+      withTimeout(
+        this.octokit.rest.repos.listPullRequestsAssociatedWithCommit({
+          owner: repo.owner,
+          repo: repo.name,
+          commit_sha: sha,
+          per_page: 10,
+        }),
+        TIMEOUT,
+      ),
+    );
+    const out: MergedPullRef[] = [];
+    for (const p of res.data) {
+      if (!p.merged_at) continue;
+      out.push({
+        number: p.number,
+        title: p.title,
+        author: p.user?.login ?? '',
+        merged_at: p.merged_at,
+      });
+    }
+    return out;
   }
 
   async currentLogin(): Promise<string> {
