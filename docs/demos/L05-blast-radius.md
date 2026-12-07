@@ -23,13 +23,13 @@ click opens (same URL).
 
 Acceptance criteria covered: P1 all (the MCP item via the Note below) · P2 degraded + reason in
 the UI, declaring file not among callers, limits from the server, no model call · P3 collapsible
-tree, rank order, separate cron chips, Resync next to the badge, labels from `blast.json`.
+tree, Tree / Graph toggle with a working graph, rank order, separate cron chips, Resync next to the badge, labels from `blast.json`.
 
 ---
 
 ## Video 1 — Blast radius: who calls the changed helper, and which endpoints it reaches
 
-**Status:** ✅ recorded 2026-12-07 · [01-blast-radius-map.mp4](../../demo/L05-blast-radius/01-blast-radius-map.mp4) · 49 s
+**Status:** ✅ recorded 2026-12-07 · [01-blast-radius-map.mp4](../../demo/L05-blast-radius/01-blast-radius-map.mp4) · 74 s
 
 **Preconditions:** test PR #13 is imported and its files are fetched; repo index status `full`.
 **Changes data:** nothing.
@@ -48,7 +48,15 @@ tree, rank order, separate cron chips, Resync next to the badge, labels from `bl
    Caption: Символи без викликачів не засмічують дерево — вони в одному згорнутому рядку
 7. Click **Collapse getContext**, then **Expand getContext**.
    Caption: Дерево згортається й розгортається; символи впорядковані за rank
-8. Click `server/src/modules/settings/routes.ts:29`.
+8. Click **Graph**. Scroll so the whole graph and its legend are visible: `getContext` → 8 caller
+   nodes → endpoint nodes, the rest folded into "+19 more".
+   Caption: Другий вигляд — граф: змінений символ → викликачі → зачеплені ендпоінти
+9. Hover the graph.
+   Caption: settingsRoutes веде до GET /settings, GET /settings/secrets-status, PUT /settings
+10. Hold on the graph without a caption (3 s).
+    Caption: Решту ендпоінтів згорнуто у «+19 more», щоб граф лишався читабельним
+11. Click **Tree** to switch back.
+12. Click `server/src/modules/settings/routes.ts:29`.
    Caption: Клік на файл:рядок відкриває саме цей рядок у GitHub (нова вкладка)
 
 ## Video 2 — Blast radius: the callers in code on GitHub
