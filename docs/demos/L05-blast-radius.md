@@ -83,8 +83,27 @@ seeded `acme/payments-api` PR #482 exists and its repo index is `degraded` with 
 4. Hold.
    Caption: Карта без моделі й без парсингу: роут один раз читає готовий індекс repo-intel
 
-**Note (not filmable, terminal):** the MCP part — record it in Claude Code yourself:
-reconnect the server (`/mcp` → devdigest → Reconnect), then ask
-"Покажи карту впливу (blast radius) для PR #13 у dzaporozhchenko/dev-digest". Claude calls
-`get_blast_radius` (read-only) and answers with the same map: 2 symbols · 8 callers ·
-27 endpoints, `getContext` → the same 8 `file:line` callers. Put it side by side with Video 1.
+## Video 4 — Blast radius: the same map in Claude Code via MCP
+
+**Status:** ✅ recorded 2026-12-07 · [04-claude-code-mcp.mp4](../../demo/L05-blast-radius/04-claude-code-mcp.mp4) · 42 s
+
+**Preconditions:** a real headless Claude Code run was captured first:
+`claude -p "Покажи карту впливу (blast radius) для PR #13 у dzaporozhchenko/dev-digest. …" --mcp-config .mcp.json --strict-mcp-config --allowedTools mcp__devdigest__get_blast_radius --output-format stream-json --verbose`
+(a fresh MCP server from the branch code). Its transcript is rendered verbatim into
+`demo/L05-blast-radius/cc/index.html` (raw run: `cc/claude-p-run.jsonl`) and served with
+`python3 -m http.server 3900 --bind 127.0.0.1` from that folder. The browser recorder cannot film
+a terminal, so the page replays the real transcript; its header says so.
+**Changes data:** nothing (the `claude -p` run itself costs ~$0.31 of model usage).
+
+1. Open `http://127.0.0.1:3900/index.html` — the prompt, "MCP server devdigest: connected".
+   Caption: Claude Code: «покажи карту впливу PR #13» — реальний прогін, без редагування
+2. Hover the tool call `devdigest - get_blast_radius (MCP) {"repo": …, "pr_number": 13}`.
+   Caption: Агент викликає MCP-інструмент get_blast_radius (readOnlyHint: true)
+3. Hover the tool result.
+   Caption: Інструмент лише читає той самий роут GET /pulls/:id/blast, що й сторінка
+4. Scroll to the answer: the 8 callers table and "Ендпоінти (27)".
+   Caption: Відповідь: 2 символи, 8 викликачів, 27 ендпоінтів — ті самі файл:рядок
+5. Open PR #13 in DevDigest, scroll to the **Blast radius** block.
+   Caption: А це блок на сторінці PR: та сама карта — 2 / 8 / 27 і ті самі 8 викликачів
+6. Hold.
+   Caption: Без моделі й без повторного парсингу: роут один раз читає готовий індекс repo-intel
