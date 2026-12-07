@@ -12,6 +12,7 @@ import { githubBlobUrl } from "@/lib/github-urls";
 import { BlastGraph } from "../BlastGraph";
 import { PriorPrsAccordion } from "../PriorPrsAccordion";
 import { CALLABLE_KINDS, STAT_ICONS, VIEWS, type BlastView } from "./constants";
+import { splitDownstream, type SplitDownstream } from "./helpers";
 import { s } from "./styles";
 
 function Stats({ stats }: { stats: BlastRadiusResponse["stats"] }) {
@@ -106,10 +107,38 @@ function SymbolNode({
   );
 }
 
-function BlastTree({ data }: { data: BlastRadiusResponse }) {
+/** Changed symbols nobody calls: one collapsed row instead of N "0 callers" tree rows. */
+function NoCallersRow({ items }: { items: DownstreamImpact[] }) {
+  const t = useTranslations("blast");
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div style={s.noCallers}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        style={s.noCallersToggle}
+      >
+        <Icon.ChevronRight size={13} style={s.chevron(open)} />
+        {t("noCallers.toggle", { count: items.length })}
+      </button>
+      {open && (
+        <div style={s.noCallersList}>
+          {items.map((d) => (
+            <span key={d.symbol} className="mono" style={s.noCallersName}>
+              {d.symbol}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BlastTree({ data, withCallers, noCallers }: { data: BlastRadiusResponse } & SplitDownstream) {
   const t = useTranslations("blast");
   const [open, setOpen] = React.useState<Record<string, boolean>>(() => {
-    const first = data.downstream[0]?.symbol;
+    const first = withCallers[0]?.symbol;
     return first ? { [first]: true } : {};
   });
   const kinds = React.useMemo(
@@ -117,12 +146,12 @@ function BlastTree({ data }: { data: BlastRadiusResponse }) {
     [data.changed_symbols],
   );
 
-  if (data.downstream.every((d) => d.callers.length === 0)) {
-    return <div style={s.muted}>{t("noDownstream", { count: data.downstream.length })}</div>;
+  if (withCallers.length === 0) {
+    return <div style={s.muted}>{t("noDownstream", { count: noCallers.length })}</div>;
   }
   return (
     <div style={s.tree}>
-      {data.downstream.map((d) => (
+      {withCallers.map((d) => (
         <SymbolNode
           key={d.symbol}
           item={d}
@@ -132,6 +161,7 @@ function BlastTree({ data }: { data: BlastRadiusResponse }) {
           data={data}
         />
       ))}
+      {noCallers.length > 0 && <NoCallersRow items={noCallers} />}
     </div>
   );
 }
@@ -179,6 +209,7 @@ export function BlastRadiusCard({ prId, headSha }: { prId: string | null; headSh
   const t = useTranslations("blast");
   const { data, isLoading, isError } = useBlastRadius(prId, headSha);
   const [view, setView] = React.useState<BlastView>("tree");
+  const split = React.useMemo(() => splitDownstream(data?.downstream ?? []), [data?.downstream]);
 
   if (!prId || isLoading) return null;
   if (isError || !data) {
@@ -215,9 +246,9 @@ export function BlastRadiusCard({ prId, headSha }: { prId: string | null; headSh
       {data.downstream.length === 0 ? (
         <div style={s.muted}>{t("empty")}</div>
       ) : view === "tree" ? (
-        <BlastTree data={data} />
+        <BlastTree data={data} {...split} />
       ) : (
-        <BlastGraph downstream={data.downstream} callerFacts={data.caller_facts} />
+        <BlastGraph downstream={split.withCallers} callerFacts={data.caller_facts} />
       )}
       {data.downstream.length > 0 && (
         <div style={s.limits}>{t("limits", { max: data.limits.max_callers_per_symbol })}</div>

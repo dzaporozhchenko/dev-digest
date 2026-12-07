@@ -104,6 +104,29 @@ describe("BlastRadiusCard", () => {
     expect(screen.getByRole("button", { name: "graph" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("folds symbols without callers into one collapsed row, out of the tree and graph", () => {
+    set({
+      ...BASE,
+      downstream: [
+        ...BASE.downstream,
+        { symbol: "unusedHelper", callers: [], endpoints_affected: [], crons_affected: [] },
+        { symbol: "deadCode", callers: [], endpoints_affected: [], crons_affected: [] },
+      ],
+    });
+    renderCard();
+    expect(screen.queryByText("0 callers")).toBeNull();
+    expect(screen.queryByText("unusedHelper")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "2 symbols without callers" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(screen.getByText("unusedHelper")).toBeTruthy();
+    expect(screen.getByText("deadCode")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "graph" }));
+    expect(screen.queryByText("deadCode")).toBeNull(); // graph chips: symbols with callers only
+    expect(screen.getAllByText("rateLimit").length).toBeGreaterThan(0);
+  });
+
   it("says so when there are no downstream callers", () => {
     set(NO_CALLERS);
     renderCard();

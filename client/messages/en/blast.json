@@ -14,6 +14,9 @@
   "callerCount": "{count, plural, one {# caller} other {# callers}}",
   "noDownstream": "{count} changed symbol(s), no downstream callers found.",
   "empty": "No changed symbols found in this PR.",
+  "noCallers": {
+    "toggle": "{count, plural, one {# symbol} other {# symbols}} without callers"
+  },
   "loadError": "Could not load the blast radius.",
   "expand": "Expand {symbol}",
   "collapse": "Collapse {symbol}",
