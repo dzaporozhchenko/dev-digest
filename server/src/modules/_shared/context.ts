@@ -10,6 +10,9 @@ export interface RequestContext {
  * Resolve the tenancy context for a request via the AuthProvider. In MVP
  * (LocalNoAuthProvider) this always returns the default workspace + system user.
  * Every module uses this so workspace scoping is never forgotten.
+ *
+ * The returned context is frozen: route handlers pass it down to services, and
+ * nothing downstream may re-scope a request to another workspace.
  */
 export async function getContext(
   container: Container,
@@ -19,5 +22,5 @@ export async function getContext(
     container.auth.currentUser(req),
     container.auth.currentWorkspace(req),
   ]);
-  return { workspaceId: workspace.id, userId: user.id };
+  return Object.freeze({ workspaceId: workspace.id, userId: user.id });
 }
