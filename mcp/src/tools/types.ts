@@ -15,7 +15,7 @@ export interface ToolDef {
   description: string;
   /** Hand-written JSON Schema (flat object, no top-level oneOf/anyOf/allOf). */
   inputSchema: JsonSchema;
-  /** Omitted for tools whose result shape is not fixed yet (the blast-radius stub). */
+  /** Optional: omit for tools whose result shape is not fixed. */
   outputSchema?: JsonSchema;
   annotations: ToolAnnotations;
   /** Validates `rawArgs` (Zod), does the work, returns the structured result. Throws `ToolError`. */

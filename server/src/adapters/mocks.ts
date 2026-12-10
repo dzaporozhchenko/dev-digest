@@ -17,6 +17,7 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  MergedPullRef,
   GitClient,
   CloneOptions,
   UnifiedDiff,
@@ -129,6 +130,12 @@ export interface MockGitHubOptions {
   fileContents?: Record<string, string>;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Shas returned by listCommitShasForPath, keyed by path. */
+  commitsByPath?: Record<string, string[]>;
+  /** Merged PRs returned by listMergedPullsForCommit, keyed by sha. */
+  pullsByCommit?: Record<string, MergedPullRef[]>;
+  /** Make the history lookups reject (simulates GitHub failure). */
+  failHistory?: boolean;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -247,6 +254,20 @@ export class MockGitHubClient implements GitHubClient {
     const custom = this.opts.issues?.[n];
     if (custom) return custom;
     return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
+  }
+
+  public historyCalls = { commits: 0, pulls: 0 };
+
+  async listCommitShasForPath(_repo: RepoRef, path: string, limit: number): Promise<string[]> {
+    this.historyCalls.commits += 1;
+    if (this.opts.failHistory) throw new Error('mock github failure');
+    return (this.opts.commitsByPath?.[path] ?? []).slice(0, limit);
+  }
+
+  async listMergedPullsForCommit(_repo: RepoRef, sha: string): Promise<MergedPullRef[]> {
+    this.historyCalls.pulls += 1;
+    if (this.opts.failHistory) throw new Error('mock github failure');
+    return this.opts.pullsByCommit?.[sha] ?? [];
   }
 
   async currentLogin(): Promise<string> {

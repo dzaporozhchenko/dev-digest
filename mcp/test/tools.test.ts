@@ -336,18 +336,95 @@ describe('get_conventions', () => {
   });
 });
 
-describe('get_blast_radius (stub)', () => {
-  it('returns isError not_implemented and makes no HTTP call', async () => {
-    const { res, calls } = await call({}, 'get_blast_radius', { repo: 'acme/api', pr_number: 3, files: ['a.ts'] });
-    expect(res.isError).toBe(true);
-    expect(text(res)).toMatch(/not_implemented/);
-    expect(calls).toHaveLength(0);
+describe('get_blast_radius', () => {
+  const symbol = (i: number, over: Record<string, unknown> = {}) => ({
+    symbol: `sym${i}`,
+    callers: [{ name: `fn${i}`, file: `src/c${i}.ts`, line: 10 + i }],
+    endpoints_affected: [`GET /e${i}`],
+    crons_affected: [],
+    ...over,
+  });
+  const blast = (over: Record<string, unknown> = {}) => ({
+    changed_symbols: [],
+    downstream: [symbol(1), symbol(2)],
+    summary: '2 changed symbols, 2 callers, 2 endpoints.',
+    degraded: false,
+    reason: null,
+    repo_id: ID.repo,
+    repo_full_name: 'acme/api',
+    head_sha: 'h',
+    link_sha: 'l',
+    impacted_endpoints: ['GET /e1', 'GET /e2'],
+    caller_facts: {},
+    stats: { symbols: 2, callers: 2, endpoints: 2, crons: 0 },
+    limits: { max_callers_per_symbol: 20, bfs_depth: 2 },
+    ...over,
   });
 
-  it('still validates the PR selector', async () => {
-    const { res } = await call({}, 'get_blast_radius', {});
+  it('by pr_id: compact symbols with file:line callers, endpoints and crons', async () => {
+    const { res } = await call({ [`GET /pulls/${ID.pr}/blast`]: { body: blast() } }, 'get_blast_radius', {
+      pr_id: ID.pr,
+    });
+    expect(res.isError).toBeFalsy();
+    const sc = res.structuredContent as { symbols: Record<string, unknown>[]; repo: string; truncated: boolean };
+    expect(sc.repo).toBe('acme/api');
+    expect(sc.symbols[0]).toEqual({ symbol: 'sym1', callers: ['src/c1.ts:11 fn1'], endpoints: ['GET /e1'], crons: [] });
+    expect(sc.truncated).toBe(false);
+  });
+
+  it('by repo + pr_number resolves through /pulls/lookup', async () => {
+    const { res } = await call(
+      {
+        'GET /pulls/lookup': { body: { id: ID.pr, repo_id: ID.repo, repo_full_name: 'acme/api', number: 5, title: 't' } },
+        [`GET /pulls/${ID.pr}/blast`]: { body: blast() },
+      },
+      'get_blast_radius',
+      { repo: 'acme/api', pr_number: 5 },
+    );
+    expect(res.isError).toBeFalsy();
+    expect((res.structuredContent as { pr_id: string }).pr_id).toBe(ID.pr);
+  });
+
+  it('unknown PR → actionable not_found error', async () => {
+    const { res } = await call(
+      { [`GET /pulls/${ID.pr}/blast`]: { status: 404, body: { error: { code: 'not_found', message: 'x' } } } },
+      'get_blast_radius',
+      { pr_id: ID.pr },
+    );
     expect(res.isError).toBe(true);
-    expect(text(res)).toMatch(/Provide either pr_id/);
+    expect(text(res)).toMatch(/not found in DevDigest/);
+  });
+
+  it('degraded index adds a resync hint and passes the reason through', async () => {
+    const { res } = await call(
+      { [`GET /pulls/${ID.pr}/blast`]: { body: blast({ degraded: true, reason: 'index_partial' }) } },
+      'get_blast_radius',
+      { pr_id: ID.pr },
+    );
+    const sc = res.structuredContent as { degraded: boolean; reason: string; hint: string };
+    expect(sc).toMatchObject({ degraded: true, reason: 'index_partial' });
+    expect(sc.hint).toMatch(/resync/);
+  });
+
+  it('limit truncates symbols and says so', async () => {
+    const many = blast({ downstream: [1, 2, 3, 4].map((i) => symbol(i)) });
+    const { res } = await call({ [`GET /pulls/${ID.pr}/blast`]: { body: many } }, 'get_blast_radius', {
+      pr_id: ID.pr,
+      limit: 2,
+    });
+    const sc = res.structuredContent as { symbols: unknown[]; truncated: boolean; hint: string };
+    expect(sc.symbols).toHaveLength(2);
+    expect(sc.truncated).toBe(true);
+    expect(sc.hint).toMatch(/limit/);
+  });
+
+  it('validates the PR selector and rejects the removed files argument', async () => {
+    const none = await call({}, 'get_blast_radius', {});
+    expect(none.res.isError).toBe(true);
+    expect(text(none.res)).toMatch(/Provide either pr_id/);
+    const files = await call({}, 'get_blast_radius', { pr_id: ID.pr, files: ['a.ts'] });
+    expect(files.res.isError).toBe(true);
+    expect(files.calls).toHaveLength(0);
   });
 });
 

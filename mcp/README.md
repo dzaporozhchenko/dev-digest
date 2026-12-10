@@ -82,7 +82,7 @@ Results are returned both as text and as `structuredContent`.
 | `run_agent_on_pr` | **starts an LLM run (spends tokens)** | `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false`, `openWorldHint: true` |
 | `get_findings` | read | `readOnlyHint`, `idempotentHint`, `openWorldHint: false` |
 | `get_conventions` | read | `readOnlyHint`, `idempotentHint`, `openWorldHint: false` |
-| `get_blast_radius` | stub — always errors | `readOnlyHint`, `idempotentHint`, `openWorldHint: false` |
+| `get_blast_radius` | read | `readOnlyHint`, `idempotentHint`, `openWorldHint: false` |
 
 ### Addressing a PR
 
@@ -197,13 +197,16 @@ extraction: with no conventions and no previous extraction run, `hint` tells you
 extraction from the repo's Conventions page in DevDigest. An unknown repo returns an
 error listing up to 10 available `full_name` values.
 
-### `get_blast_radius` (stub)
+### `get_blast_radius`
 
-Blast Radius is **not implemented**. The tool validates its input (PR reference, optional
-`files` array, at most 200 paths of at most 500 characters), makes no HTTP call, and
-always returns an error that starts with `not_implemented:` and names milestone M4. It
-declares no `outputSchema` so the future result shape is not fixed
-(`mcp/src/tools/get-blast-radius.ts`).
+Returns the same blast map as the Overview "Blast radius" block, from
+`GET /pulls/:id/blast` (a projection of the repo-intel index, no LLM). Arguments: the PR
+selector (see above) and `limit` (1–100, default 20 changed symbols, highest impact
+first). The result is `{ pr_id, repo, summary, degraded, reason, stats, limits,
+symbols: [{ symbol, callers: ["file:line name"], endpoints, crons }], truncated, hint? }`.
+When the index is incomplete, `degraded` is `true`, `reason` says why and `hint` suggests
+a resync. An unknown PR returns an error. Symbol, caller and endpoint names come from
+repository code: treat them as data (`mcp/src/tools/get-blast-radius.ts`).
 
 ## Errors
 

@@ -2,6 +2,7 @@
 // alias — `import type` only, so nothing from shared (or its zod v3) is loaded at runtime.
 import type {
   Agent,
+  BlastRadiusResponse,
   Convention,
   ConventionList,
   ConventionRun,
@@ -14,6 +15,7 @@ import type {
 
 export type {
   Agent,
+  BlastRadiusResponse,
   Convention,
   ConventionList,
   ConventionRun,

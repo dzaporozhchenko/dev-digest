@@ -71,6 +71,7 @@ flowchart TB
   subgraph Review["Review & runs"]
     intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
     smartDiff["smart-diff<br/>/pulls/:id/smart-diff (files by role, no LLM)"]
+    blast["blast<br/>/pulls/:id/blast (repo-intel index, no LLM) · /pulls/:id/history (prior PRs, GitHub)"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
   end
   subgraph Agents["Agents & skills"]

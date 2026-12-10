@@ -91,6 +91,16 @@ describe('routes (no DB)', () => {
     await app.close();
   });
 
+  it('blast + history routes validate the id before touching the DB (422)', async () => {
+    const app = await buildApp({ config });
+    for (const suffix of ['blast', 'history']) {
+      const bad = await app.inject({ method: 'GET', url: `/pulls/not-a-uuid/${suffix}` });
+      expect(bad.statusCode).toBe(422);
+      expect(bad.json().error.code).toBe('validation_error');
+    }
+    await app.close();
+  });
+
   it('smart-diff route validates the id before touching the DB (422)', async () => {
     const app = await buildApp({ config });
     const bad = await app.inject({ method: 'GET', url: '/pulls/not-a-uuid/smart-diff' });
