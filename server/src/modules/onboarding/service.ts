@@ -68,7 +68,9 @@ export interface OnboardingTiming {
 const DEFAULT_TIMING: OnboardingTiming = {
   modelTimeoutMs: MODEL_TIMEOUT_MS,
   jobTimeoutMs: JOB_TIMEOUT_MS,
-  stuckMs: JOB_TIMEOUT_MS + 30_000,
+  // AC-8: a non-live row older than the 150 s job limit is orphaned (live jobs are
+  // protected by the in-process `live` map, so no extra grace is needed).
+  stuckMs: JOB_TIMEOUT_MS,
 };
 
 export interface OnboardingLog {
@@ -165,7 +167,7 @@ export class OnboardingService {
     const deadline = Date.now() + this.timing.jobTimeoutMs;
 
     if (!(await this.isLatest(workspaceId, repoId, jobId))) {
-      await this.repo.recordAttempt(jobId, { outcome: 'superseded' });
+      await this.repo.recordAttempt(workspaceId, jobId, { outcome: 'superseded' });
       return;
     }
     const repo = await this.container.reviewRepo.getRepo(repoId);
@@ -223,12 +225,12 @@ export class OnboardingService {
       );
     }
     if (!(await this.isLatest(workspaceId, repoId, jobId))) {
-      await this.repo.recordAttempt(jobId, { outcome: 'superseded' });
+      await this.repo.recordAttempt(workspaceId, jobId, { outcome: 'superseded' });
       return;
     }
 
     if (tour.status === 'skeleton' && (await this.hasGoodTour(workspaceId, repoId))) {
-      await this.repo.recordAttempt(jobId, { outcome: 'skeleton_kept_previous', reasons: tour.reasons });
+      await this.repo.recordAttempt(workspaceId, jobId, { outcome: 'skeleton_kept_previous', reasons: tour.reasons });
       this.log.info({ jobId, status: tour.status, reasons: tour.reasons }, 'onboarding: kept previous tour');
       return;
     }
@@ -237,7 +239,7 @@ export class OnboardingService {
       this.log.info({ jobId }, 'onboarding: repo gone before write, discarded');
       return;
     }
-    await this.repo.recordAttempt(jobId, { outcome: 'replaced', reasons: tour.reasons });
+    await this.repo.recordAttempt(workspaceId, jobId, { outcome: 'replaced', reasons: tour.reasons });
     this.log.info({ jobId, status: tour.status, reasons: tour.reasons }, 'onboarding: tour written');
   }
 

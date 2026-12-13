@@ -103,12 +103,18 @@ export class OnboardingRepository {
   }
 
   /** Merge the attempt outcome into the job's payload. */
-  async recordAttempt(jobId: string, attempt: AttemptRecord): Promise<void> {
+  async recordAttempt(workspaceId: string, jobId: string, attempt: AttemptRecord): Promise<void> {
     await this.db
       .update(t.jobs)
       .set({
         payload: sql`coalesce(${t.jobs.payload}, '{}'::jsonb) || ${JSON.stringify(attempt)}::jsonb`,
       })
-      .where(eq(t.jobs.id, jobId));
+      .where(
+        and(
+          eq(t.jobs.id, jobId),
+          eq(t.jobs.workspaceId, workspaceId),
+          eq(t.jobs.kind, GENERATE_JOB_KIND),
+        ),
+      );
   }
 }

@@ -93,6 +93,8 @@ export class OpenAIProvider implements LLMProvider {
     let tokensOut = 0;
     let lastRaw = '';
 
+    // maxRetries === 0 also disables the SDK's own built-in retry (default 2).
+    const sdkOpts = req.maxRetries === 0 ? { maxRetries: 0 } : undefined;
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
       const attemptCall = () =>
         withTimeout(
@@ -104,7 +106,7 @@ export class OpenAIProvider implements LLMProvider {
               type: 'json_schema',
               json_schema: { name: req.schemaName, schema: jsonSchema.schema, strict: true },
             },
-          }),
+          }, sdkOpts),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
         );
       // maxRetries === 0 means the caller owns retry policy (e.g. paid one-shot jobs): no transport retry.

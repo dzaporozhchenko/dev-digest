@@ -24,7 +24,7 @@ vi.mock('../src/modules/onboarding/repository.js', () => ({
     async latestFinishedJob() {
       return [...store.jobs].reverse().find((j) => (j.status === 'done' || j.status === 'failed') && j.payload.outcome !== 'superseded');
     }
-    async recordAttempt(id: string, a: object) {
+    async recordAttempt(_ws: string, id: string, a: object) {
       const j = store.jobs.find((x) => x.id === id)!;
       j.payload = { ...j.payload, ...a };
     }

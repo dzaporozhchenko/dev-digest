@@ -91,5 +91,9 @@
     "minutes": "{n}m ago",
     "hours": "{n}h ago",
     "days": "{n}d ago"
+  },
+  "markdown": {
+    "image": "[image: {alt}]",
+    "imageNoAlt": "[image]"
   }
 }

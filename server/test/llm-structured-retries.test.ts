@@ -47,6 +47,8 @@ describe('completeStructured transport retries', () => {
         }),
       ).rejects.toMatchObject({ status: 500 });
       expect(create).toHaveBeenCalledTimes(1);
+      // The SDK's own retry (default maxRetries 2) must be disabled per request too.
+      expect(create.mock.calls[0]?.[1]).toEqual({ maxRetries: 0 });
     });
 
     it(`${c.name}: default keeps transport retry (more than one call)`, async () => {
