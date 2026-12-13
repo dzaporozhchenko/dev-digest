@@ -29,6 +29,10 @@ export const agents = pgTable('agents', {
   // + file-rank note) injected into the prompt. Default on; the global
   // REPO_INTEL_ENABLED flag is the second gate (facade degrades when off).
   repoIntel: boolean('repo_intel').notNull().default(true),
+  // Project Context Folder — repo-relative markdown paths attached by hand, in
+  // prompt order. Paths only (never the text): the run executor reads them from
+  // the reviewed repo's checkout right before each run.
+  contextDocs: jsonb('context_docs').$type<string[]>().notNull().default([]),
   enabled: boolean('enabled').notNull().default(true),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id),

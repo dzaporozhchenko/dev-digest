@@ -10,6 +10,8 @@ import { skillPromptBlock, taskLine } from './helpers.js';
 import { loadDiff } from '../../platform/diff-loader.js';
 import { IntentService } from '../intent/service.js';
 import { toPromptIntent } from '../intent/helpers.js';
+import { ProjectContextService } from '../project-context/service.js';
+import { mergeAttachments } from '../project-context/helpers.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -44,6 +46,7 @@ export type RunOutcome = {
  */
 export class ReviewRunExecutor {
   private intents: IntentService;
+  private projectContext: ProjectContextService;
 
   constructor(
     private container: Container,
@@ -51,6 +54,7 @@ export class ReviewRunExecutor {
     private agents: Container['agentsRepo'],
   ) {
     this.intents = new IntentService(container);
+    this.projectContext = new ProjectContextService(container);
   }
 
   /**
@@ -199,6 +203,16 @@ export class ReviewRunExecutor {
       // the order set on the agent's Skills tab; one prompt block each.
       const skills = await this.buildSkillBlocks(agent, runLog);
 
+      // Project Context Folder — documents attached by hand to the agent, plus
+      // those inherited from its active skills. Read from the reviewed repo's
+      // checkout NOW (metadata stores paths only) and injected as untrusted,
+      // path-labelled data under `## Project context`. No LLM call.
+      const projectContext = await this.projectContext.resolveForRun(
+        repo.clonePath,
+        mergeAttachments(agent.contextDocs ?? [], skills.contextDocs),
+        runLog,
+      );
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -213,6 +227,8 @@ export class ReviewRunExecutor {
         strategy: agent.strategy ?? REVIEW_STRATEGY,
         // Omitted when no skill is enabled → no `## Skills / rules` heading.
         ...(skills.blocks.length > 0 ? { skills: skills.blocks } : {}),
+        // Omitted when nothing was attached/readable → no `## Project context`.
+        ...(projectContext.specs.length > 0 ? { specs: projectContext.specs } : {}),
         // T1.3 — pass the callers digest only when we built one. assemblePrompt
         // omits the section when this is empty/undefined.
         ...(callersDigest ? { callers: callersDigest } : {}),
@@ -294,6 +310,7 @@ export class ReviewRunExecutor {
         prompt_assembly: {
           ...outcome.assembly,
           skills_meta: skills.meta.length > 0 ? skills.meta : null,
+          specs_meta: projectContext.meta.length > 0 ? projectContext.meta : null,
         },
         tool_calls: outcome.chunks.map((c) => ({
           tool: 'review_file',
@@ -303,7 +320,7 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: projectContext.meta.map((m) => m.path),
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -392,11 +409,16 @@ export class ReviewRunExecutor {
   private async buildSkillBlocks(
     agent: AgentRow,
     runLog: RunLogger,
-  ): Promise<{ blocks: string[]; meta: { name: string; tokens: number }[] }> {
+  ): Promise<{
+    blocks: string[];
+    meta: { name: string; tokens: number }[];
+    /** Project-context paths each active skill carries (skill order). */
+    contextDocs: { name: string; contextDocs: string[] }[];
+  }> {
     const active = await this.agents.activeSkills(agent.id);
     if (active.length === 0) {
       runLog.info('skills: none enabled for this agent');
-      return { blocks: [], meta: [] };
+      return { blocks: [], meta: [], contextDocs: [] };
     }
     const blocks = active.map((l) => skillPromptBlock(l.skill));
     const meta = active.map((l, i) => ({
@@ -408,7 +430,8 @@ export class ReviewRunExecutor {
       `Loaded ${active.length} skill(s) (${total.toLocaleString('en-US')} tokens): ${meta.map((m) => m.name).join(', ')}`,
       { skills: meta },
     );
-    return { blocks, meta };
+    const contextDocs = active.map((l) => ({ name: l.skill.name, contextDocs: l.skill.contextDocs ?? [] }));
+    return { blocks, meta, contextDocs };
   }
 
   /**

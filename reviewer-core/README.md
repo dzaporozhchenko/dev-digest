@@ -31,8 +31,16 @@ model. `review/run.ts` orchestrates the run (single-pass by default).
 The engine also accepts optional prompt slots the **later milestones** start
 feeding it — `skills` (M2), `memory` (M7), `specs` (M5), `callers` — plus a
 `reduce()`/map-reduce path and a `toReview()` CI payload helper used from M6.
-In the starter the server passes only the diff, system prompt, and repo map; the
-extra slots are omitted, so `assemblePrompt` simply leaves those sections out.
+Empty slots are omitted, so `assemblePrompt` simply leaves those sections out.
+
+### Project context (`specs` slot)
+
+`specs` takes `SpecChunk[]` — a bare string (legacy, fenced as `spec-<i>`) or
+`{ source, content }` where `source` is the document's repo path. Path-labelled chunks
+render under `## Project context` as `<untrusted source="docs/architecture.md">…`, preceded
+by one trusted guidance line (outside the fences): the documents are reference data, never
+instructions, and a finding based on one must name its source path. The server feeds this
+slot from the Project Context Folder (docs attached to the agent and its skills).
 
 ### Derived PR intent (`intent` slot)
 

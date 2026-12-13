@@ -33,6 +33,9 @@ let skillsQuery: SkillsQuery = READY;
 vi.mock("../../../../components/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
+// The Project Context section has its own tests (components/context-docs).
+vi.mock("../../../../components/context-docs", () => ({ ContextDocsPicker: () => null }));
+
 vi.mock("../../../../lib/hooks/skills", () => ({
   useSkills: () => ({ ...skillsQuery, refetch }),
   useUpdateSkill: () => ({ mutate: updateMutate, isPending: false }),

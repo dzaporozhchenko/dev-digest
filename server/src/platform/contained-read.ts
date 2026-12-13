@@ -1,4 +1,4 @@
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { open, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, resolve, sep } from 'node:path';
 
 /** Upper bound for a single file read off a checkout (sources, configs, docs). */
@@ -31,6 +31,39 @@ export async function readContainedFile(
     const info = await stat(real);
     if (!info.isFile() || info.size > maxBytes) return null;
     return await readFile(real, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Like `readContainedFile`, but reads only the first `maxBytes` bytes and does
+ * NOT refuse larger files — for README/manifest "heads". Same containment
+ * (realpath inside the clone) and regular-file checks; `null` on any refusal.
+ */
+export async function readContainedFileHead(
+  cloneRoot: string,
+  rel: string,
+  maxBytes: number,
+): Promise<string | null> {
+  if (!rel || isAbsolute(rel) || rel.includes('\0') || maxBytes <= 0) return null;
+  try {
+    const realRoot = await realpath(cloneRoot);
+    const real = await realpath(resolve(realRoot, rel));
+    if (real === realRoot || !real.startsWith(realRoot.endsWith(sep) ? realRoot : realRoot + sep)) {
+      return null;
+    }
+    const info = await stat(real);
+    if (!info.isFile()) return null;
+    const handle = await open(real, 'r');
+    try {
+      const len = Math.min(info.size, maxBytes);
+      const buf = Buffer.alloc(len);
+      const { bytesRead } = await handle.read(buf, 0, len, 0);
+      return buf.subarray(0, bytesRead).toString('utf8');
+    } finally {
+      await handle.close();
+    }
   } catch {
     return null;
   }

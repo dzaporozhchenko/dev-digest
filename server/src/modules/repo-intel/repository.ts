@@ -458,6 +458,22 @@ export class RepoIntelRepository {
       .limit(limit);
   }
 
+  /** All `file_rank` rows (rank DESC, path ASC) — onboarding graph facts. */
+  async getRankRows(
+    repoId: string,
+  ): Promise<Array<{ path: string; pagerank: number; hotness: number; rank: number }>> {
+    return this.db
+      .select({
+        path: t.fileRank.filePath,
+        pagerank: t.fileRank.pagerank,
+        hotness: t.fileRank.hotness,
+        rank: t.fileRank.rank,
+      })
+      .from(t.fileRank)
+      .where(eq(t.fileRank.repoId, repoId))
+      .orderBy(desc(t.fileRank.rank), asc(t.fileRank.filePath));
+  }
+
   /** Repo-map candidates: symbols with a signature, joined to rank, ordered. */
   async getRepoMapCandidates(repoId: string): Promise<RepoMapCandidateRow[]> {
     return this.db
@@ -541,6 +557,24 @@ export class RepoIntelRepository {
       })
       .from(t.fileFacts)
       .where(and(eq(t.fileFacts.repoId, repoId), inArray(t.fileFacts.filePath, files)));
+    return rows.map((r) => ({
+      filePath: r.filePath,
+      endpoints: (r.endpoints as string[]) ?? [],
+      crons: (r.crons as string[]) ?? [],
+    }));
+  }
+
+  /** Every `file_facts` row of the repo (endpoints/crons) — onboarding facts. */
+  async getAllFileFacts(repoId: string): Promise<IndexerFileFactsRow[]> {
+    const rows = await this.db
+      .select({
+        filePath: t.fileFacts.filePath,
+        endpoints: t.fileFacts.endpoints,
+        crons: t.fileFacts.crons,
+      })
+      .from(t.fileFacts)
+      .where(eq(t.fileFacts.repoId, repoId))
+      .orderBy(asc(t.fileFacts.filePath));
     return rows.map((r) => ({
       filePath: r.filePath,
       endpoints: (r.endpoints as string[]) ?? [],

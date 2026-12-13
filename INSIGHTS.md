@@ -18,7 +18,12 @@ or delete an existing entry — correct one by appending a `Supersedes:` entry. 
 
 _Approaches that looked right and failed, with the reason. The highest-value section._
 
-_(none yet)_
+- **Never symlink a package's `node_modules` into a temporary git worktree and then
+  `git worktree remove --force` it.** The forced removal deletes untracked content *through* the
+  symlink and wipes the real `server/node_modules` (pnpm store included), so every gate fails in
+  ~0 s with `Cannot find module …/typescript/bin/tsc`. To test a base commit, install deps inside the
+  worktree, or `rm` the symlink before removing the worktree. Recovery: `cd server && pnpm install
+  --frozen-lockfile --config.confirmModulesPurge=false` (no TTY otherwise aborts). `scripts/gates.sh` · 2026-12-13
 
 ## What Works
 

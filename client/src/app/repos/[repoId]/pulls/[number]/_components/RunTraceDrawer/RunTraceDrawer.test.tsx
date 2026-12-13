@@ -5,7 +5,8 @@ import type { RunTrace } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/runs.json"; // apps/web/messages/en/runs.json
 
 // Mock the trace hooks so the drawer renders without a query client / SSE.
-const TRACE: RunTrace = {
+let TRACE: RunTrace;
+const BASE_TRACE: RunTrace = {
   config: { agent: "Security", version: "1", provider: "openai", model: "gpt-4.1", pr: 482, source: "local" },
   stats: { duration_ms: 8200, tokens_in: 12000, tokens_out: 1500, cost_usd: 0.06, findings: 2, grounding: "2/2 passed" },
   prompt_assembly: {
@@ -29,6 +30,7 @@ const TRACE: RunTrace = {
   ],
 };
 
+TRACE = BASE_TRACE;
 vi.mock("../../../../../../../lib/hooks/trace", () => ({
   useRunTrace: () => ({ data: TRACE, isLoading: false }),
 }));
@@ -38,7 +40,10 @@ vi.mock("../../../../../../../lib/hooks/reviews", () => ({
 
 import RunTraceDrawer from "./RunTraceDrawer";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  TRACE = BASE_TRACE;
+});
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
@@ -77,5 +82,54 @@ describe("A5 Run Trace drawer (smoke)", () => {
     fireEvent.click(screen.getByText("log"));
     // LiveLogStream renders its filter input
     expect(screen.getByPlaceholderText("Filter log…")).toBeInTheDocument();
+  });
+
+  describe("project context specs", () => {
+    const withSpecs = (): RunTrace => ({
+      ...BASE_TRACE,
+      specs_read: ["specs/a.md", "docs/b.md", "old.md"],
+      prompt_assembly: {
+        ...BASE_TRACE.prompt_assembly,
+        specs: "## Project context\n...",
+        specs_meta: [
+          { path: "specs/a.md", type: "specs", tokens: 1200, via: "agent" },
+          { path: "docs/b.md", type: "docs", tokens: 300, via: "skill:conv", truncated: true },
+        ],
+      },
+    });
+
+    it("shows per-doc tokens (and truncated) next to Specs read; paths without meta have none", () => {
+      TRACE = withSpecs();
+      renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+      expect(screen.getByText("1,200 tok")).toBeInTheDocument();
+      expect(screen.getByText("300 tok · truncated")).toBeInTheDocument();
+      expect(screen.getAllByText(/ tok/)).toHaveLength(2);
+      expect(screen.getByText("old.md")).toBeInTheDocument();
+    });
+
+    it("shows the untrusted project-context block with doc count and total tokens", () => {
+      TRACE = withSpecs();
+      renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+      fireEvent.click(screen.getByText("Prompt assembly"));
+      expect(screen.getByText("Project context — attached specs (untrusted)")).toBeInTheDocument();
+      expect(screen.getByText("2 docs · +1,500 tokens")).toHaveAttribute(
+        "title",
+        "specs/a.md: 1,200 (agent)\ndocs/b.md: 300 (skill:conv, truncated)",
+      );
+    });
+
+    it("older traces without specs_meta render the specs without attribution", () => {
+      TRACE = {
+        ...BASE_TRACE,
+        specs_read: ["specs/a.md"],
+        prompt_assembly: { ...BASE_TRACE.prompt_assembly, specs: "legacy" },
+      };
+      renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+      expect(screen.getByText("specs/a.md")).toBeInTheDocument();
+      expect(screen.queryByText(/ tok$/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText("Prompt assembly"));
+      expect(screen.getByText("Project context — attached specs (untrusted)")).toBeInTheDocument();
+      expect(screen.queryByText(/docs? · \+/)).not.toBeInTheDocument();
+    });
   });
 });

@@ -35,7 +35,7 @@ export function useCreateSkill() {
 
 export interface UpdateSkillInput {
   id: string;
-  patch: Partial<Pick<SkillDetail, "name" | "description" | "type" | "body" | "enabled">>;
+  patch: Partial<Pick<SkillDetail, "name" | "description" | "type" | "body" | "enabled" | "context_docs">>;
 }
 
 export function useUpdateSkill() {

@@ -198,6 +198,9 @@ export const Agent = z.object({
   // Number of skills that reach this agent's prompt (linked + on for the agent +
   // globally on). Present on list responses only.
   skill_count: z.number().int().optional(),
+  // Project Context Folder — repo-relative markdown paths attached by hand, in
+  // prompt order. Paths only; the run executor reads the files per run.
+  context_docs: z.array(z.string()).optional(),
 });
 export type Agent = z.infer<typeof Agent>;
 
@@ -225,6 +228,8 @@ export const AgentVersionConfig = z.object({
   ci_fail_on: CiFailOn,
   repo_intel: z.boolean(),
   skills: z.array(z.string()),
+  /** Attached project-context paths (absent on snapshots taken before the feature). */
+  context_docs: z.array(z.string()).default([]),
 });
 export type AgentVersionConfig = z.infer<typeof AgentVersionConfig>;
 

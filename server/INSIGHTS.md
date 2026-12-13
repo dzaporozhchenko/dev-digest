@@ -60,6 +60,18 @@ non-obvious._
   clean `main` worktree reproduced it once in two runs. Rerun `./scripts/gates.sh` before
   debugging, and only investigate if it fails twice in a row. `server/test/conventions.it.test.ts` · 2026-12-02
 
+- **`reviews.it.test.ts` › "dual-provider structured output: anthropic" (and sometimes "finding
+  actions") timing out at 10 s is a pre-existing flake, not your change.** It uses `MockLLMProvider`,
+  so adapter edits cannot cause it; a clean worktree at the pre-L06 base failed it 1 of 3 runs alone.
+  Rerun before debugging; investigate only if it fails twice in a row. `server/test/reviews.it.test.ts` · 2026-12-13
+
+- **"structured output failed schema validation" from a reasoning model (default
+  `deepseek/deepseek-v4-flash` via OpenRouter) is usually truncation, not bad JSON.** Hidden reasoning
+  tokens count against `max_tokens`: an onboarding run at 2,500 spent 1,964 on reasoning, hit
+  `finish_reason: "length"`, and the cut-off JSON surfaced as `llm_invalid`. Budget structured calls
+  for reasoning + output (onboarding uses 8,000); to diagnose, log `finish_reason` and
+  `usage.completion_tokens_details.reasoning_tokens` from the raw response. `server/src/modules/onboarding/constants.ts` · 2026-12-13
+
 ## Open Questions
 
 _What we don't know yet, phrased so a future session can answer it. When one is answered,

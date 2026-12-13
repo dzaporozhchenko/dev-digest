@@ -192,6 +192,9 @@ export const Agent = z.object({
   // Number of skills that reach this agent's prompt (linked + on for the agent +
   // globally on). Present on list responses only.
   skill_count: z.number().int().optional(),
+  // Project Context Folder — repo-relative markdown paths attached by hand, in
+  // prompt order. Paths only; the run executor reads the files per run.
+  context_docs: z.array(z.string()).optional(),
 });
 export type Agent = z.infer<typeof Agent>;
 

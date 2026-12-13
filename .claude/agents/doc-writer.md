@@ -38,7 +38,8 @@ disallowedTools: Agent, NotebookEdit, WebSearch, WebFetch
   пакетних `README.md` (`server/`, `client/`, `reviewer-core/`, `e2e/`) і кореневому
   `README.md`.
 - **Не чіпати:** будь-який код; `CLAUDE.md` і `INSIGHTS.md` (усі); `.claude/**`;
-  `client/src/vendor/ui/**`; `docs/plans/**`; `docs/demos/**`; `docs/skill-samples/**`;
+  `client/src/vendor/ui/**`; `docs/plans/**`; spec-файли (`specs/**`,
+  `<пакет>/specs/*.md`); `docs/demos/**`; `docs/skill-samples/**`;
   `docs/agent-prompts/**` — лише на явний запит і з позначкою, що
   `agents.system_prompt` у БД треба синхронізувати.
 - **Bash:** лише читальні команди (`ls`, `cat`, `grep`, `find`, `git log`, `git diff`,

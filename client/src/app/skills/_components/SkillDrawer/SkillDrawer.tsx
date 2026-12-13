@@ -1,5 +1,5 @@
 /* SkillDrawer — side panel for one skill: read-only preview (rendered body,
-   toggle, version, agents), and edit mode; with no skill it is the create form. */
+   toggle, version, agents, Project Context docs to use), and edit mode; with no skill it is the create form. */
 "use client";
 
 import React from "react";
@@ -9,6 +9,7 @@ import type { SkillDetail } from "@devdigest/shared";
 import { useCreateSkill, useDeleteSkill, useUpdateSkill } from "../../../../lib/hooks/skills";
 import { useToast } from "../../../../lib/toast";
 import { SkillTypeBadge } from "../../../../components/skill-type-badge";
+import { ContextDocsPicker } from "../../../../components/context-docs";
 import { EMPTY_SKILL, SkillForm, type SkillFormValues } from "../SkillForm";
 import { THIRD_PARTY_SOURCES } from "./constants";
 import { s } from "./styles";
@@ -126,6 +127,19 @@ export function SkillDrawer({
             <div style={s.body}>
               <Markdown>{skill.body}</Markdown>
             </div>
+          </section>
+          <section data-testid="skill-project-context">
+            <ContextDocsPicker
+              variant="skill"
+              saved={skill.context_docs ?? []}
+              saving={update.isPending && update.variables?.patch.context_docs !== undefined}
+              onSave={(paths) =>
+                update.mutate(
+                  { id: skill.id, patch: { context_docs: paths } },
+                  { onSuccess: () => toast.success(t("preview.contextSaved")) },
+                )
+              }
+            />
           </section>
           <div style={s.actions}>
             <Button kind="primary" icon="Edit" onClick={() => setEditing(true)}>

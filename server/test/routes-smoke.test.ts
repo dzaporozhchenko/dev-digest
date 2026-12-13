@@ -53,6 +53,15 @@ describe('routes (no DB)', () => {
     await app.close();
   });
 
+  it('onboarding routes reject a non-uuid repo id with 422', async () => {
+    const app = await buildApp({ config });
+    const get = await app.inject({ method: 'GET', url: '/repos/not-a-uuid/onboarding' });
+    const post = await app.inject({ method: 'POST', url: '/repos/not-a-uuid/onboarding/generate' });
+    expect(get.statusCode).toBe(422);
+    expect(post.statusCode).toBe(422);
+    await app.close();
+  });
+
   it('returns 422 structured error on invalid body', async () => {
     const app = await buildApp({ config });
     const res = await app.inject({

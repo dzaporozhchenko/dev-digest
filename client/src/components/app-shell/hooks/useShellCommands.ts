@@ -9,7 +9,7 @@ import { useTheme } from "../../../lib/theme";
 
 /**
  * Builds the command-palette command set: one "Go to …" command per nav item,
- * plus Settings and a theme toggle. Memoized on its inputs.
+ * plus Project Context, Settings and a theme toggle. Memoized on its inputs.
  */
 export function useShellCommands(): Command[] {
   const t = useTranslations("shell");
@@ -27,6 +27,17 @@ export function useShellCommands(): Command[] {
         run: () => router.push(resolveHref(it.href, repoId)),
       }))
     );
+    // Project Context Folder (/repos/:repoId/context) — not in the vendored
+    // sidebar NAV yet, so it is reachable from the palette.
+    if (!navCmds.some((c) => c.id === "context")) {
+      navCmds.push({
+        id: "context",
+        label: t("commandPalette.goTo", { label: t("nav.context") }),
+        group: NAV[0]?.section ?? "WORKSPACE",
+        icon: "Folder",
+        run: () => router.push(resolveHref("/repos/:repoId/context", repoId)),
+      });
+    }
     navCmds.push({
       id: "settings",
       label: t("commandPalette.goToSettings"),

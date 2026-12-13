@@ -36,6 +36,9 @@ const EnvSchema = z.object({
   API_ALLOWED_HOSTS: z.string().optional(),
   WEB_PORT: z.coerce.number().int().default(3000),
   DEVDIGEST_CLONE_DIR: z.string().optional(),
+  // Project Context Folder — comma-separated globs (repo-relative) the reader
+  // scans for attachable markdown documents. Empty → the default below.
+  PROJECT_CONTEXT_GLOBS: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // `.env` (and .env.example) ship `LOG_LEVEL=` empty; an empty string is not a
   // valid enum member, so coerce '' → undefined to fall through to the default.
@@ -75,7 +78,15 @@ export type AppConfig = {
    * EXACTLY like the ripgrep-only baseline.
    */
   repoIntelEnabled: boolean;
+  /**
+   * Globs (repo-relative, `**`/`*`/`?`/`{a,b}`) the Project Context reader
+   * scans for markdown documents. Default `**\/{specs,docs,insights}/**\/*.md`.
+   */
+  projectContextGlobs: string[];
 };
+
+/** Default Project Context search roots: any specs/, docs/ or insights/ dir. */
+export const DEFAULT_PROJECT_CONTEXT_GLOBS = ['**/{specs,docs,insights}/**/*.md'];
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
@@ -104,5 +115,27 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webOrigin: `http://localhost:${parsed.WEB_PORT}`,
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
+    projectContextGlobs: parseGlobList(parsed.PROJECT_CONTEXT_GLOBS),
   };
+}
+
+/**
+ * Split a comma-separated glob list; falls back to the default when unset or
+ * blank. Commas inside `{a,b}` braces belong to the glob, not the list.
+ */
+export function parseGlobList(raw: string | undefined): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of raw ?? '') {
+    if (ch === '{') depth++;
+    if (ch === '}') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      out.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur);
+  const globs = out.map((g) => g.trim()).filter((g) => g.length > 0);
+  return globs.length > 0 ? globs : [...DEFAULT_PROJECT_CONTEXT_GLOBS];
 }

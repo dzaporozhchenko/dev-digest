@@ -129,6 +129,93 @@ export interface RepoMapResult {
   reason?: DegradedReason;
 }
 
+// ---------------------------------------------------------------------------
+// Onboarding facts (row types only; the facade methods live in the interface
+// wired in service.ts). Pure collectors in `./facts/*` produce these shapes.
+// ---------------------------------------------------------------------------
+
+export interface RankedFileRow {
+  path: string;
+  pagerank: number;
+  hotness: number;
+  /** pagerank x (1 + hotness). */
+  score: number;
+  /** Number of import edges pointing at this file. */
+  inDegree: number;
+}
+
+export interface ModuleGraphNode {
+  id: string;
+  /** Summed file rank of the module. */
+  rank: number;
+  files: number;
+}
+
+export interface ModuleGraphEdge {
+  from: string;
+  to: string;
+  /** Number of file-level import edges collapsed into this edge. */
+  count: number;
+}
+
+export interface ModuleGraph {
+  nodes: ModuleGraphNode[];
+  edges: ModuleGraphEdge[];
+  truncated: boolean;
+}
+
+export interface GraphFacts {
+  ranked: RankedFileRow[];
+  chains: string[][];
+  moduleGraph: ModuleGraph;
+}
+
+export interface EndpointFactRow {
+  file: string;
+  endpoint: string;
+}
+
+export type ManifestEcosystem = 'node' | 'python' | 'go' | 'rust' | 'java' | 'ruby' | 'php';
+
+export interface ManifestFact {
+  path: string;
+  ecosystem: ManifestEcosystem;
+  name: string | null;
+  description: string | null;
+  deps: string[];
+  scripts: Record<string, string>;
+}
+
+export interface StructureEntry {
+  path: string;
+  files: number;
+}
+
+export interface TextFact {
+  path: string;
+  text: string;
+}
+
+export interface RepoFacts {
+  hasClone: boolean;
+  structure: StructureEntry[];
+  packageRoots: string[];
+  manifests: ManifestFact[];
+  manifestsTotal: number;
+  lockfiles: string[];
+  /** Variable NAMES only, never values. */
+  envKeys: string[];
+  compose: TextFact | null;
+  makefile: TextFact | null;
+  ci: TextFact[];
+  readmeHead: string | null;
+  /** Repo-relative paths of every key file actually read. */
+  keyFiles: string[];
+  bytesRead: number;
+  listing: { entries: number; truncated: boolean };
+  truncated: boolean;
+}
+
 /**
  * The facade. Studio (T2+) serves reads purely from the Postgres cache; T1 and
  * CI may parse diff-scoped on the hot path. Indexing runs through
@@ -169,4 +256,12 @@ export interface RepoIntel {
     opts?: { exclude?: string[] },
   ): Promise<string[]>;
   getCriticalPaths(repoId: string): Promise<string[][]>;
+
+  // --- Onboarding facts (never throw, never call the LLM) ------------------
+  getGraphFacts(
+    repoId: string,
+    opts: { rankLimit: number; packageRoots: string[]; maxNodes: number; maxEdges: number },
+  ): Promise<GraphFacts>;
+  getEndpointFacts(repoId: string): Promise<EndpointFactRow[]>;
+  getRepoFacts(repoId: string): Promise<RepoFacts>;
 }

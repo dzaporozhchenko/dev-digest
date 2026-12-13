@@ -96,8 +96,10 @@ export class AnthropicProvider implements LLMProvider {
     let tokensOut = 0;
     let lastRaw = '';
 
+    // maxRetries === 0 also disables the SDK's own built-in retry (default 2).
+    const sdkOpts = req.maxRetries === 0 ? { maxRetries: 0 } : undefined;
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
-      const res = await withRetry(() =>
+      const attemptCall = () =>
         withTimeout(
           this.client.messages.create({
             model: req.model,
@@ -113,10 +115,11 @@ export class AnthropicProvider implements LLMProvider {
               },
             ],
             tool_choice: { type: 'tool', name: toolName },
-          }),
+          }, sdkOpts),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
-        ),
-      );
+        );
+      // maxRetries === 0 means the caller owns retry policy (e.g. paid one-shot jobs): no transport retry.
+      const res = req.maxRetries === 0 ? await attemptCall() : await withRetry(attemptCall);
       tokensIn += res.usage.input_tokens;
       tokensOut += res.usage.output_tokens;
 
