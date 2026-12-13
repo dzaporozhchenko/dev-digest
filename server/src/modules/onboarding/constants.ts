@@ -5,7 +5,10 @@ export const GENERATE_JOB_KIND = 'onboarding.generate';
 // --- Time budgets (D12) -----------------------------------------------------
 export const MODEL_TIMEOUT_MS = 90_000;
 export const JOB_TIMEOUT_MS = 150_000;
-export const MAX_OUTPUT_TOKENS = 2500;
+// Reasoning models (e.g. the default deepseek-v4-flash) spend most of max_tokens on hidden
+// reasoning: at 2,500 a real run used 1,964 reasoning tokens and the JSON was cut off
+// (finish_reason "length" -> llm_invalid). 8,000 leaves room for reasoning + the JSON.
+export const MAX_OUTPUT_TOKENS = 8000;
 
 // --- Facts caps (D13) -------------------------------------------------------
 export const READING_PATH_MAX = 8;

@@ -62,5 +62,8 @@ export function useModelReason(reasons: readonly OnboardingReason[]): string {
 export function NeedsModelNote({ reasons }: { reasons: readonly OnboardingReason[] }) {
   const t = useTranslations("onboarding");
   const reason = useModelReason(reasons);
-  return <p style={s.note}>{t("placeholder.needsModel", { reason })}</p>;
+  const r = reasons.find((x) => x === "llm_unconfigured" || x === "llm_failed" || x === "llm_invalid");
+  // The next step depends on the reason: only "unconfigured" asks to configure a provider.
+  const action = t(`needsModelAction.${r ?? "unknown"}`);
+  return <p style={s.note}>{t("placeholder.needsModel", { reason, action })}</p>;
 }

@@ -36,7 +36,7 @@
     "llm_invalid": "model returned invalid output"
   },
   "placeholder": {
-    "needsModel": "Needs the model — {reason}. Configure a provider in Settings and Regenerate.",
+    "needsModel": "Needs the model — {reason}. {action}",
     "noGraph": "No import graph available",
     "noReadingPath": "No reading path available",
     "noRunSteps": "No scripts or manifests found"
@@ -94,5 +94,11 @@
   "markdown": {
     "image": "[image: {alt}]",
     "imageNoAlt": "[image]"
+  },
+  "needsModelAction": {
+    "llm_unconfigured": "Configure a provider in Settings and Regenerate.",
+    "llm_failed": "Regenerate to retry; if it keeps failing, check the provider in Settings.",
+    "llm_invalid": "The reply was incomplete or malformed — Regenerate, or pick another model in Settings → Feature Models.",
+    "unknown": "Regenerate to try again."
   }
 }

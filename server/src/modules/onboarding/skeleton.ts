@@ -35,6 +35,13 @@ const REASON_TEXT: Record<OnboardingReason, string> = {
   llm_invalid: 'the model returned invalid output',
 };
 
+/** What the user should do next, per model reason — never "configure" when a model is set. */
+const NEXT_STEP: Partial<Record<OnboardingReason, string>> = {
+  llm_unconfigured: 'Configure a provider in Settings and Regenerate.',
+  llm_failed: 'Regenerate to retry; if it keeps failing, check the provider in Settings.',
+  llm_invalid: 'The reply was incomplete or malformed — Regenerate, or pick another model in Settings → Feature Models.',
+};
+
 export class TourTooLargeError extends Error {
   constructor(bytes: number) {
     super(`Onboarding tour is ${bytes} bytes (max ${TOUR_MAX_BYTES})`);
@@ -156,7 +163,8 @@ export function reasonText(reasons: OnboardingReason[]): string {
 export function buildSkeleton(d: DerivedFacts, llmReason: Extract<OnboardingReason, `llm_${string}`> | null, ctx: TourContext): OnboardingTour {
   const reasons: OnboardingReason[] = [...d.indexReasons, ...(llmReason ? [llmReason] : [])];
   const why = reasonText(llmReason ? [llmReason] : reasons);
-  const prose = `Needs the model — ${why}. Configure a provider in Settings and Regenerate.`;
+  const next = (llmReason && NEXT_STEP[llmReason]) ?? 'Regenerate to try again.';
+  const prose = `Needs the model — ${why}. ${next}`;
   const tasks: TourFirstTasksSection = {
     kind: 'first_tasks',
     title: SECTION_TITLES.firstTasks,

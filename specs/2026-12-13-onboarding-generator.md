@@ -173,7 +173,7 @@ Priority: **P1** = must ship (core flow, safety, grounding, never-error). **P2**
 - AC-28 (P1): The system shall produce tour text in English.   _(observable: the system prompt instructs English output; no language setting is read)_
 
 ### Skeleton and degraded index (US-3, US-4)
-- AC-29 (P1): WHILE a tour has status `skeleton`, the system shall still populate the reading path, critical paths (with fact-based descriptions), how-to-run steps and architecture diagram from facts. Prose-only parts (architecture body, first tasks) shall show a clear placeholder that names the reason.   _(observable: the skeleton render shows ranked files, steps and the diagram; the First tasks card shows "Needs the model — <reason>. Configure a provider in Settings and Regenerate.")_
+- AC-29 (P1): WHILE a tour has status `skeleton`, the system shall still populate the reading path, critical paths (with fact-based descriptions), how-to-run steps and architecture diagram from facts. Prose-only parts (architecture body, first tasks) shall show a clear placeholder that names the reason.   _(observable: the skeleton render shows ranked files, steps and the diagram; the First tasks card shows "Needs the model — <reason>. <next step>", where the next step matches the reason: only `llm_unconfigured` asks to configure a provider; `llm_invalid` suggests Regenerate or another model; `llm_failed` suggests Regenerate)_
 - AC-30 (P1): IF the repo has no clone on disk, or its index state is not `full`, THEN the system shall still build the tour from the persisted index data and repo metadata, set status `degraded` (model succeeded) or `skeleton` (model unavailable), and include the matching index reason (`no_clone`, `index_missing`, `index_partial`, `index_failed`, `index_disabled`).   _(observable: integration tests per index state assert `status` and `reasons`)_
 - AC-31 (P1): The system shall never clone, index or resync a repo as part of tour generation.   _(observable: a no-clone repo generates with no clone/index/resync job enqueued)_
 - AC-32 (P1): WHILE a tour carries an index reason, the tour page shall show an honest status badge naming the reason in plain words, plus a "Resync" action that calls the existing repo resync route.   _(observable: component test where `index_partial` shows the badge "Index partial — tour may miss files" and Resync triggers the resync request)_
@@ -246,7 +246,7 @@ Priority: **P1** = must ship (core flow, safety, grounding, never-error). **P2**
   | Typical end-to-end | 30–60 s (design copy) |
 - **Cost.**
   - The facts block is ≤ 16,000 characters.
-  - Model output is capped at 2,500 output tokens.
+  - Model output is capped at 8,000 output tokens (amended 2026-12-13 from 2,500: reasoning models spend most of the cap on hidden reasoning — a real run used 1,964 of 2,500 and the JSON was truncated → `llm_invalid`).
   - Target total is ≈ 5,000 tokens per generation.
   - There is exactly one model call per generation and no retries.
 - **Bounded I/O.**

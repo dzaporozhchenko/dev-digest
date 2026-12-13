@@ -41,4 +41,16 @@ describe("ArchitectureSection", () => {
     expect(screen.getByText(/Needs the model — no model configured/)).toBeTruthy();
     expect(screen.getByText("No import graph available")).toBeTruthy();
   });
+
+  it("llm_invalid with a model selected does not ask to configure a provider", () => {
+    wrap(
+      <ArchitectureSection
+        reasons={["llm_invalid"]}
+        section={{ kind: "architecture_overview", title: "x", origin: "placeholder", placeholder: null, body_md: null, diagram: null }}
+      />,
+    );
+    const note = screen.getByText(/Needs the model — model returned invalid output/);
+    expect(note.textContent).toContain("Regenerate, or pick another model in Settings → Feature Models.");
+    expect(note.textContent).not.toContain("Configure a provider");
+  });
 });

@@ -212,13 +212,13 @@ describe('generation lifecycle (acceptance)', () => {
     expect(c.enqueue).toHaveBeenCalledTimes(1);
   });
 
-  it('D12: production budgets: 90 s model timeout, 2,500 output tokens, zero retries, one call', async () => {
+  it('D12: production budgets: 90 s model timeout, 8,000 output tokens, zero retries, one call', async () => {
     const c = fakeContainer();
     const svc = mk(c, 'prod');
     await svc.start(WS, REPO);
     await settle(svc);
     expect(c.llmCalls).toHaveLength(1);
-    expect(c.llmCalls[0]).toMatchObject({ timeoutMs: 90_000, maxTokens: 2_500, maxRetries: 0 });
+    expect(c.llmCalls[0]).toMatchObject({ timeoutMs: 90_000, maxTokens: 8_000, maxRetries: 0 });
   });
 
   it('AC-31/AC-4: generation only reads facts; it enqueues nothing but its own job and never touches indexing', async () => {

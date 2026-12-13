@@ -17,6 +17,16 @@ const rich = () =>
   });
 
 describe('buildSkeleton', () => {
+  it('next step matches the model reason: only llm_unconfigured asks to configure a provider', () => {
+    const d = summarize(rich());
+    const tasksFor = (r: 'llm_invalid' | 'llm_failed') => buildSkeleton(d, r, ctx()).sections[4].placeholder ?? '';
+    expect(tasksFor('llm_invalid')).toBe(
+      'Needs the model — the model returned invalid output. The reply was incomplete or malformed — Regenerate, or pick another model in Settings → Feature Models.',
+    );
+    expect(tasksFor('llm_failed')).toMatch(/^Needs the model — the model call failed\. Regenerate to retry/);
+    expect(tasksFor('llm_invalid')).not.toContain('Configure a provider');
+    expect(tasksFor('llm_failed')).not.toContain('Configure a provider');
+  });
   it('populates fact sections and a reason-naming placeholder for tasks', () => {
     const d = summarize(rich());
     const t = buildSkeleton(d, 'llm_unconfigured', ctx());
