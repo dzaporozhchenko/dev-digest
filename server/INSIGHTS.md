@@ -60,6 +60,11 @@ non-obvious._
   clean `main` worktree reproduced it once in two runs. Rerun `./scripts/gates.sh` before
   debugging, and only investigate if it fails twice in a row. `server/test/conventions.it.test.ts` · 2026-12-02
 
+- **`reviews.it.test.ts` › "dual-provider structured output: anthropic" (and sometimes "finding
+  actions") timing out at 10 s is a pre-existing flake, not your change.** It uses `MockLLMProvider`,
+  so adapter edits cannot cause it; a clean worktree at the pre-L06 base failed it 1 of 3 runs alone.
+  Rerun before debugging; investigate only if it fails twice in a row. `server/test/reviews.it.test.ts` · 2026-12-13
+
 ## Open Questions
 
 _What we don't know yet, phrased so a future session can answer it. When one is answered,
