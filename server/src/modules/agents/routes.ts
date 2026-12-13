@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { AgentSkillsInput, CiFailOn, Provider, ReviewStrategy } from '@devdigest/shared';
+import { AgentSkillsInput, CiFailOn, ContextDocPaths, Provider, ReviewStrategy } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
@@ -21,7 +21,7 @@ const VersionParams = z.object({
  *   GET    /agents                  → list (workspace-scoped)
  *   GET    /agents/:id              → one agent
  *   POST   /agents                  → create
- *   PUT    /agents/:id              → update / toggle enabled (versions config)
+ *   PUT    /agents/:id              → update / toggle enabled / context_docs (versions config)
  *   GET    /agents/:id/versions     → config history (newest first)
  *   GET    /agents/:id/versions/:version → one config snapshot
  *   GET    /agents/:id/skills       → linked skills (ordered)
@@ -56,6 +56,8 @@ const UpdateAgentBody = z.object({
   ci_fail_on: CiFailOn.optional(),
   repo_intel: z.boolean().optional(),
   enabled: z.boolean().optional(),
+  // Project Context Folder — the full ordered set of attached doc paths.
+  context_docs: ContextDocPaths.optional(),
 });
 
 /**

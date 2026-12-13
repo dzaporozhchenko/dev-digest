@@ -32,6 +32,20 @@ export function formatTokens(tokensIn: number, tokensOut: number): string {
  * a per-skill breakdown on hover. Empty when the run recorded no skills meta
  * (older traces, or no skill enabled).
  */
+export function specsMetaProps(
+  meta: { path: string; tokens: number; via: string; truncated?: boolean }[] | null | undefined,
+  format: (count: number, tokens: string) => string,
+): { meta?: string; title?: string } {
+  if (!meta || meta.length === 0) return {};
+  const total = meta.reduce((n, m) => n + m.tokens, 0);
+  return {
+    meta: format(meta.length, total.toLocaleString("en-US")),
+    title: meta
+      .map((m) => `${m.path}: ${m.tokens.toLocaleString("en-US")} (${m.via}${m.truncated ? ", truncated" : ""})`)
+      .join("\n"),
+  };
+}
+
 export function skillsMetaProps(
   meta: { name: string; tokens: number }[] | null | undefined,
   format: (count: number, tokens: string) => string,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ContextDocMeta } from './project-context.js';
 
 /**
  * Run trace. The ENTIRE trace of one run is persisted as a SINGLE
@@ -44,6 +45,9 @@ export const PromptAssembly = z.object({
   skills_meta: z.array(z.object({ name: z.string(), tokens: z.number().int() })).nullish(),
   memory: z.string().nullish(),
   specs: z.string().nullish(),
+  /** Per-document attribution for the `specs` (## Project context) block, in
+      prompt order; null/absent when no document was attached. */
+  specs_meta: z.array(ContextDocMeta).nullish(),
   /** Callers-of-changed-symbols digest (T1.3); null when absent. */
   callers: z.string().nullish(),
   /** Repo skeleton / map (T3); null when absent. Enables per-slot token

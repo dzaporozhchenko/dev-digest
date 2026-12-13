@@ -36,6 +36,7 @@
     "imported_file": "Imported"
   },
   "preview": {
+    "contextSaved": "Project context saved",
     "enabled": "Enabled",
     "disabledHint": "Disabled skills never reach any agent's prompt.",
     "version": "v{version}",

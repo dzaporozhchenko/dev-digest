@@ -22,6 +22,9 @@ export const SkillDetail = z.object({
   evidence_files: z.array(z.string()).nullish(),
   /** How many agents link this skill (any per-agent state). */
   agent_count: z.number().int(),
+  /** Project Context Folder — attached repo-relative markdown paths, in order.
+      Every agent using this skill inherits them. */
+  context_docs: z.array(z.string()).optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });

@@ -17,6 +17,7 @@ export {
   wrapUntrusted,
   type PromptParts,
   type PromptIntent,
+  type SpecChunk,
   type IntentLevel,
   intentLevel,
   INTENT_GUIDANCE,

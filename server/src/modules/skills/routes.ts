@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { SkillImportRequest, SkillInput } from '@devdigest/shared';
+import { ContextDocPaths, SkillImportRequest, SkillInput } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
@@ -12,12 +12,15 @@ import { IMPORT_BODY_LIMIT, IMPORT_RATE_LIMIT_PER_MINUTE } from './constants.js'
  *   GET    /skills                  → list (workspace-scoped, with agent_count)
  *   GET    /skills/:id              → one skill
  *   POST   /skills                  → create (manual, or a confirmed import)
- *   PUT    /skills/:id              → edit / toggle enabled (body change bumps version)
+ *   PUT    /skills/:id              → edit / toggle enabled / context_docs (body change bumps version)
  *   DELETE /skills/:id              → delete (agent links cascade)
  *   POST   /skills/import/preview   → parse a .md / .zip upload; persists NOTHING
  */
 
-const UpdateSkillBody = SkillInput.omit({ source: true }).partial();
+const UpdateSkillBody = SkillInput.omit({ source: true })
+  .partial()
+  // Project Context Folder — the full ordered set of attached doc paths.
+  .extend({ context_docs: ContextDocPaths.optional() });
 
 export default async function skillsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
@@ -54,6 +57,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
         ...(b.type !== undefined ? { type: b.type } : {}),
         ...(b.body !== undefined ? { body: b.body } : {}),
         ...(b.enabled !== undefined ? { enabled: b.enabled } : {}),
+        ...(b.context_docs !== undefined ? { contextDocs: b.context_docs } : {}),
       });
       if (!skill) throw new NotFoundError('Skill not found');
       return skill;

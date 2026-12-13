@@ -15,6 +15,7 @@ export function toSkillDto({ skill, agentCount }: SkillWithCount): SkillDetail {
     version: skill.version,
     evidence_files: skill.evidenceFiles ?? null,
     agent_count: agentCount,
+    context_docs: skill.contextDocs ?? [],
     created_at: skill.createdAt.toISOString(),
     updated_at: skill.updatedAt.toISOString(),
   };

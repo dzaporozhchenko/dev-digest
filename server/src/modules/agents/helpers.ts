@@ -23,6 +23,7 @@ export function toAgentDto(row: AgentRow): Agent {
     strategy: row.strategy as ReviewStrategy,
     ci_fail_on: row.ciFailOn as CiFailOn,
     repo_intel: row.repoIntel,
+    context_docs: row.contextDocs ?? [],
   };
 }
 
@@ -52,6 +53,7 @@ export interface ConfigChangePatch {
   strategy?: ReviewStrategy;
   ciFailOn?: CiFailOn;
   repoIntel?: boolean;
+  contextDocs?: string[];
 }
 
 /**
@@ -69,6 +71,7 @@ export function isConfigChange(
     | 'strategy'
     | 'ciFailOn'
     | 'repoIntel'
+    | 'contextDocs'
   >,
   patch: ConfigChangePatch,
 ): boolean {
@@ -81,6 +84,12 @@ export function isConfigChange(
     (patch.strategy !== undefined && patch.strategy !== existing.strategy) ||
     (patch.ciFailOn !== undefined && patch.ciFailOn !== existing.ciFailOn) ||
     (patch.repoIntel !== undefined && patch.repoIntel !== existing.repoIntel) ||
+    (patch.contextDocs !== undefined && !sameList(patch.contextDocs, existing.contextDocs ?? [])) ||
     patch.outputSchema !== undefined
   );
+}
+
+/** Order-sensitive equality of two string lists (attached doc paths). */
+function sameList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }

@@ -5,6 +5,9 @@ import type { SkillDetail } from "@devdigest/shared";
 import messages from "../../../../../messages/en/skills.json";
 import { ToastProvider } from "../../../../lib/toast";
 
+// The Project Context section has its own tests (components/context-docs).
+vi.mock("../../../../components/context-docs", () => ({ ContextDocsPicker: () => null }));
+
 vi.mock("../../../../lib/hooks/skills", () => ({
   useCreateSkill: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateSkill: () => ({ mutate: vi.fn(), isPending: false }),

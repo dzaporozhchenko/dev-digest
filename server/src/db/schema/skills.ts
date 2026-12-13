@@ -29,6 +29,9 @@ export const skills = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     version: integer('version').notNull().default(1),
     evidenceFiles: jsonb('evidence_files').$type<string[]>(),
+    // Project Context Folder — attached repo-relative markdown paths (paths only);
+    // every agent running this skill inherits them.
+    contextDocs: jsonb('context_docs').$type<string[]>().notNull().default([]),
     createdAt: now(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -54,6 +54,17 @@ _(none yet)_
 
 _Structural facts about this code that are not written down elsewhere._
 
+- **The sidebar is `NAV` in vendored `src/vendor/ui/nav.ts` (do-not-touch), so a new page
+  cannot get a sidebar link without a design-system change.** The Project Context page
+  (`/repos/:repoId/context`) is reachable via a command-palette entry added in
+  `components/app-shell/hooks/useShellCommands.ts` instead; it guards on `id` so it disappears
+  once `NAV` gains a `context` item. Ask before editing `nav.ts`.
+  `client/src/components/app-shell/hooks/useShellCommands.ts` · 2026-12-13
+- **Supersedes the entry above: `NAV` now has a `context` item (user-approved vendor edit).**
+  The palette fallback in `useShellCommands.ts` is skipped by its `id` guard; a further new
+  page still needs an explicit OK before touching `src/vendor/ui/nav.ts`.
+  `client/src/vendor/ui/nav.ts` · 2026-12-13
+
 _(none yet)_
 
 ## Tool & Library Notes

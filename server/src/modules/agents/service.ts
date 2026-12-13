@@ -48,6 +48,8 @@ export interface UpdateAgentInput {
   ci_fail_on?: CiFailOn;
   repo_intel?: boolean;
   enabled?: boolean;
+  /** Ordered repo-relative markdown paths (Project Context Folder). */
+  context_docs?: string[];
 }
 
 export class AgentsService {
@@ -108,6 +110,7 @@ export class AgentsService {
       ...(patch.strategy !== undefined ? { strategy: patch.strategy } : {}),
       ...(patch.ci_fail_on !== undefined ? { ciFailOn: patch.ci_fail_on } : {}),
       ...(patch.repo_intel !== undefined ? { repoIntel: patch.repo_intel } : {}),
+      ...(patch.context_docs !== undefined ? { contextDocs: patch.context_docs } : {}),
       ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
     });
     return row ? toAgentDto(row) : undefined;

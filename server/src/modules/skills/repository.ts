@@ -36,6 +36,8 @@ export interface UpdateSkill {
   type?: SkillType;
   body?: string;
   enabled?: boolean;
+  /** Ordered repo-relative markdown paths (Project Context Folder). */
+  contextDocs?: string[];
 }
 
 const agentCount = sql<number>`(select count(*)::int from ${t.agentSkills} where ${t.agentSkills.skillId} = ${t.skills.id})`;
@@ -113,6 +115,7 @@ export class SkillsRepository {
           ...(patch.type !== undefined ? { type: patch.type } : {}),
           ...(patch.body !== undefined ? { body: patch.body } : {}),
           ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+          ...(patch.contextDocs !== undefined ? { contextDocs: patch.contextDocs } : {}),
           ...(bodyChanged ? { version: nextVersion } : {}),
           updatedAt: new Date(),
         })

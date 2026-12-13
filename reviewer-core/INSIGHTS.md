@@ -24,7 +24,13 @@ _(none yet)_
 
 _Non-obvious approaches that succeeded where the obvious one didn't._
 
-_(none yet)_
+- **A path label on the fence is not enough for the model to cite the document — the trusted
+  guidance must demand the path verbatim.** With `<untrusted source="docs/architecture.md">`
+  and "cite the document by its source path", deepseek-v4-flash (General Reviewer) flagged the
+  `api/ → db/` violation but cited only "INV-1"; after rewording to "the rationale MUST name that
+  document by its exact source path … an invariant id alone is not enough" the same run cited
+  `docs/architecture.md`. Keep that wording when touching `PROJECT_CONTEXT_GUIDANCE`.
+  `reviewer-core/src/prompt.ts` · 2026-12-13
 
 ## Codebase Patterns
 

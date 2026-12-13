@@ -1,0 +1,59 @@
+{
+  "type": {
+    "specs": "specs",
+    "docs": "docs",
+    "insights": "insights",
+    "other": "other"
+  },
+  "picker": {
+    "agentTitle": "Project context",
+    "skillTitle": "Project context to use",
+    "attachedCount": "{attached} of {total} attached",
+    "attachedOnly": "{count} attached",
+    "filterPlaceholder": "Filter documents…",
+    "agentHint": "Order matters — earlier docs appear earlier in the assembled ## Project context block. Toggle to attach.",
+    "skillHint": "Any agent using this skill inherits these documents.",
+    "sourceRepo": "Listed from {repo}. At run time each doc is read from the reviewed PR's repo; a path missing there is skipped and logged.",
+    "attach": "Attach “{path}”",
+    "dragHandle": "Reorder “{path}” (drag, or focus and press ↑ / ↓)",
+    "preview": "Preview",
+    "previewLabel": "Preview “{path}”",
+    "missing": "not in this repo",
+    "tokens": "≈ {tokens} tokens",
+    "agentFooter": "Injected as an untrusted block (## Project context) into every run.",
+    "skillFooter": "Inherited by every agent that runs this skill.",
+    "serializesAs": "Serializes as",
+    "save": "Save context",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes",
+    "saved": "Project context saved",
+    "noMatches": "No documents match “{query}”.",
+    "loadError": "Could not load project documents.",
+    "noRepoTitle": "No repo selected",
+    "noRepoBody": "Pick a repo in the sidebar — project documents are listed from its checkout.",
+    "notClonedTitle": "Repo not cloned yet",
+    "notClonedBody": "Documents appear once the repo checkout finishes.",
+    "emptyTitle": "No project documents found",
+    "emptyBody": "Add markdown files under specs/, docs/ or insights/ in the repo (search globs: {globs}), then reload.",
+    "truncated": "Showing the first {count} documents — narrow PROJECT_CONTEXT_GLOBS to see the rest."
+  },
+  "previewModal": {
+    "loadError": "Could not load this document.",
+    "meta": "{type} · {tokens} tokens · {kb} KB"
+  },
+  "page": {
+    "crumb": "Project Context",
+    "heading": "Project context",
+    "globs": "Search globs",
+    "docCount": "{count, plural, one {# document} other {# documents}}",
+    "usedBy": "Used by {agents, plural, one {# agent} other {# agents}} · {skills, plural, one {# skill} other {# skills}}",
+    "notUsed": "Not attached to any agent or skill",
+    "attachHint": "Attach documents in an agent's Context tab or a skill's Project context section.",
+    "selectDoc": "Select a document to preview it.",
+    "emptyTitle": "No spec files yet",
+    "emptyBody": "Add your PRDs, tech specs, architecture notes and insights as markdown under specs/, docs/ or insights/ in this repo. Attach them to agents and skills as grounding context.",
+    "notClonedTitle": "Repo not cloned yet",
+    "notClonedBody": "Project documents are read from the repo checkout — wait for the clone to finish.",
+    "loadError": "Couldn’t load project documents"
+  }
+}

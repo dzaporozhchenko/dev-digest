@@ -78,6 +78,7 @@ flowchart TB
     agents["agents<br/>/agents · /agents/:id<br/>/agents/:id/skills · /agents/:id/skills/:skillId"]
     skills["skills<br/>/skills · /skills/:id · /skills/import/preview"]
     conventions["conventions<br/>/repos/:id/conventions · /extract · /skills<br/>/conventions/:id"]
+    projectContext["project-context<br/>/repos/:id/context-docs · /repos/:id/context-docs/content?path="]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -101,6 +102,7 @@ flowchart TB
 | `GITHUB_TOKEN` | — | optional; PAT with repo scope (`GITHUB_PAT` accepted as a fallback) |
 | `EMBEDDINGS_ENABLED` | `false` | memory/RAG embeddings (OpenAI); off → **zero** OpenAI calls |
 | `REPO_INTEL_ENABLED` | `true` | repo skeleton + callers in the prompt; `false` → ripgrep-only |
+| `PROJECT_CONTEXT_GLOBS` | `**/{specs,docs,insights}/**/*.md` | comma-separated repo-relative globs the Project Context reader scans for attachable `.md` docs |
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
@@ -158,6 +160,20 @@ What the reviewer actually sends to the model is assembled in
   default); an answer arriving after the job deadline is discarded, not written. A re-scan replaces only `pending` rows and skips rules the user already
   accepted/rejected. `POST /repos/:id/conventions/skills` saves accepted ids only,
   as `type: convention`, `source: extracted`, with `evidence_files`.
+- **Project Context Folder: paths in metadata, text at run time, no LLM.**
+  `modules/project-context` lists the `.md` files of a repo checkout that match
+  `PROJECT_CONTEXT_GLOBS` (default `**/{specs,docs,insights}/**/*.md`; the walk skips
+  symlinks, `.git`, `node_modules` and build dirs; every read goes through
+  `readContainedFile`, 256 KB cap) and serves one for preview. Agents and skills store only
+  the ordered repo-relative paths (`agents.context_docs`, `skills.context_docs`, set via
+  `PUT /agents/:id` / `PUT /skills/:id`; an agent change bumps its version). Before each
+  run `ReviewRunExecutor` merges the agent's docs with its active skills' docs (agent
+  first, deduped), reads them from the reviewed repo's checkout, and passes them to the
+  engine as `specs: [{ source: path, content }]` → `## Project context`, each fenced as
+  `<untrusted source="<path>">` under the injection guard. Budget 16k tokens (the doc that
+  crosses it is cut, later ones skipped); missing / out-of-root paths are skipped and
+  logged. The trace records `specs_read` (paths) and `prompt_assembly.specs_meta`
+  (path, type, tokens, via, truncated).
 - **Intent is derived once per PR, deterministic where it matters.** `modules/intent`
   owns `pr_intent` (no `workspace_id`: every read/write joins `pull_requests`). Before the
   agent loop `ReviewRunExecutor` calls `IntentService.ensureIntent`: cache hit (same
