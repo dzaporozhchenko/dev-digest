@@ -28,12 +28,16 @@ import {
 } from '../../adapters/astgrep/index.js';
 import { readContainedFile } from '../../platform/contained-read.js';
 import { extname } from 'node:path';
+import { stat } from 'node:fs/promises';
 import { RepoIntelRepository, type FullSymbolRow } from './repository.js';
 import type {
   BlastCallerRow,
   BlastChangedSymbol,
   BlastResult,
+  EndpointFactRow,
   FileRankRow,
+  GraphFacts,
+  RepoFacts,
   IndexResult,
   IndexState,
   RefRow,
@@ -54,6 +58,12 @@ import {
 } from './constants.js';
 import { runFullIndex, type IndexPayload } from './pipeline/full.js';
 import { runIncremental } from './pipeline/incremental.js';
+import { isJunkPath } from './facts/junk.js';
+import { rankFiles } from './facts/ranking.js';
+import { criticalChains } from './facts/chains.js';
+import { buildModuleGraph } from './facts/module-graph.js';
+import { listLayout, packageRootsFrom, structureFromPaths } from './facts/layout.js';
+import { readKeyFiles } from './facts/key-files.js';
 
 /**
  * GLOBALS allowlist — common JS/TS builtins + runtime that appear as bare
@@ -666,70 +676,122 @@ export class RepoIntelService implements RepoIntel {
     if (edges.length === 0) return [];
 
     const ranked = await this.repo.getRankedPaths(repoId, 100_000);
-    const rankOf = new Map(ranked.map((r) => [r.path, r.rank]));
-
-    // Adjacency importer → imported.
-    const adj = new Map<string, string[]>();
-    for (const e of edges) {
-      const arr = adj.get(e.fromFile);
-      if (arr) arr.push(e.toFile);
-      else adj.set(e.fromFile, [e.toFile]);
-    }
-
-    const roots = ranked.slice(0, CRITICAL_PATH_ROOTS).map((r) => r.path);
-    const paths: string[][] = [];
-    const seenPaths = new Set<string>();
-    for (const root of roots) {
-      const chain = [root];
-      const inChain = new Set(chain);
-      let cur = root;
-      for (let depth = 0; depth < BFS_DEPTH; depth += 1) {
-        const next = (adj.get(cur) ?? [])
-          .filter((t) => !inChain.has(t))
-          .sort((a, b) => (rankOf.get(b) ?? 0) - (rankOf.get(a) ?? 0))[0];
-        if (!next) break;
-        chain.push(next);
-        inChain.add(next);
-        cur = next;
-      }
-      if (chain.length < 2) continue;
-      const key = chain.join('>');
-      if (seenPaths.has(key)) continue;
-      seenPaths.add(key);
-      paths.push(chain);
-    }
-    return paths;
+    return criticalChains(edges, ranked);
   }
-}
+  // -------------------------------------------------------------------------
+  // Onboarding facts — pure reads, never throw, never enqueue, never call LLM.
+  // -------------------------------------------------------------------------
 
-/** How many top-ranked files seed `getCriticalPaths` dependency chains. */
-const CRITICAL_PATH_ROOTS = 5;
+  /**
+   * Ranked files + critical chains + module graph from ONE load of
+   * `file_edges` and ONE load of `file_rank` (m8).
+   */
+  async getGraphFacts(
+    repoId: string,
+    opts: { rankLimit: number; packageRoots: string[]; maxNodes: number; maxEdges: number },
+  ): Promise<GraphFacts> {
+    const empty: GraphFacts = {
+      ranked: [],
+      chains: [],
+      moduleGraph: { nodes: [], edges: [], truncated: false },
+    };
+    if (!this.container.config.repoIntelEnabled) return empty;
+    try {
+      const edges = await this.repo.getEdges(repoId);
+      const rows = await this.repo.getRankRows(repoId);
+      const byRank = rows.map((r) => ({ path: r.path, rank: r.rank }));
+      return {
+        ranked: rankFiles(rows, edges, opts.rankLimit),
+        chains: criticalChains(edges, byRank),
+        moduleGraph: buildModuleGraph(edges, byRank, opts.packageRoots, {
+          maxNodes: opts.maxNodes,
+          maxEdges: opts.maxEdges,
+        }),
+      };
+    } catch {
+      return empty;
+    }
+  }
 
-/**
- * Path kinds excluded from rank-driven file samples (conventions/onboarding):
- * tests, configs, declaration files, migrations, generated dirs. Substring
- * match on the repo-relative path (kept deliberately simple + deterministic).
- */
-const JUNK_PATH_PATTERNS = [
-  '.test.',
-  '.spec.',
-  '.d.ts',
-  '__tests__/',
-  '__mocks__/',
-  '/test/',
-  '/tests/',
-  '/migrations/',
-  '/__fixtures__/',
-  '.config.',
-  'vitest.',
-  'jest.',
-  'eslint',
-  'prettier',
-] as const;
+  /** Flattened `file_facts.endpoints` as `{file, endpoint}` rows. */
+  async getEndpointFacts(repoId: string): Promise<EndpointFactRow[]> {
+    if (!this.container.config.repoIntelEnabled) return [];
+    try {
+      const rows = await this.repo.getAllFileFacts(repoId);
+      return rows.flatMap((r) => r.endpoints.map((endpoint) => ({ file: r.filePath, endpoint })));
+    } catch {
+      return [];
+    }
+  }
 
-function isJunkPath(path: string): boolean {
-  const lower = path.toLowerCase();
-  return JUNK_PATH_PATTERNS.some((p) => lower.includes(p));
+  /**
+   * Allowlisted clone facts (layout names + key files). Independent of the
+   * repo-intel flag. Without a clone: `hasClone:false`, structure from
+   * `file_rank` paths.
+   */
+  async getRepoFacts(repoId: string): Promise<RepoFacts> {
+    const base: RepoFacts = {
+      hasClone: false,
+      structure: [],
+      packageRoots: [],
+      manifests: [],
+      manifestsTotal: 0,
+      lockfiles: [],
+      envKeys: [],
+      compose: null,
+      makefile: null,
+      ci: [],
+      readmeHead: null,
+      keyFiles: [],
+      bytesRead: 0,
+      listing: { entries: 0, truncated: false },
+      truncated: false,
+    };
+    try {
+      const repo = await this.repo.getRepoBasics(repoId);
+      let hasClone = false;
+      if (repo?.clonePath) {
+        try {
+          hasClone = (await stat(repo.clonePath)).isDirectory();
+        } catch {
+          hasClone = false;
+        }
+      }
+      if (repo?.clonePath && hasClone) {
+        const layout = await listLayout(repo.clonePath);
+        const keys = await readKeyFiles(repo.clonePath, layout);
+        return {
+          ...base,
+          hasClone: true,
+          structure: layout.structure,
+          packageRoots: layout.packageRoots,
+          manifests: keys.manifests,
+          manifestsTotal: keys.manifestsTotal,
+          lockfiles: keys.lockfiles,
+          envKeys: keys.envKeys,
+          compose: keys.compose,
+          makefile: keys.makefile,
+          ci: keys.ci,
+          readmeHead: keys.readmeHead,
+          keyFiles: keys.keyFiles,
+          bytesRead: keys.bytesRead,
+          listing: layout.listing,
+          truncated: keys.truncated || layout.listing.truncated,
+        };
+      }
+      // No clone: derive structure from indexed paths (when the index exists).
+      if (!this.container.config.repoIntelEnabled) return base;
+      const rows = await this.repo.getRankRows(repoId);
+      const paths = rows.map((r) => r.path);
+      const packageRoots = packageRootsFrom(
+        paths.filter((p) => /(^|\/)(package\.json|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|Gemfile|composer\.json)$/.test(p)),
+      );
+      const { structure } = structureFromPaths(paths, packageRoots);
+      return { ...base, structure, packageRoots };
+    } catch {
+      return base;
+    }
+  }
 }
 
 /** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */

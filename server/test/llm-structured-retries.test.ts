@@ -1,0 +1,69 @@
+import { describe, it, expect, vi } from 'vitest';
+import { z } from 'zod';
+import { OpenAIProvider } from '../src/adapters/llm/openai.js';
+import { AnthropicProvider } from '../src/adapters/llm/anthropic.js';
+
+const schema = z.object({ ok: z.boolean() });
+const messages = [{ role: 'user' as const, content: 'hi' }];
+
+function boom() {
+  return Object.assign(new Error('upstream'), { status: 500 });
+}
+
+type Stubbable = { client: unknown };
+
+describe('completeStructured transport retries', () => {
+  const cases: Array<{ name: string; make: () => { p: unknown; create: ReturnType<typeof vi.fn> } }> = [
+    {
+      name: 'openai',
+      make: () => {
+        const create = vi.fn().mockRejectedValue(boom());
+        const p = new OpenAIProvider('k');
+        (p as unknown as Stubbable).client = { chat: { completions: { create } } };
+        return { p, create };
+      },
+    },
+    {
+      name: 'anthropic',
+      make: () => {
+        const create = vi.fn().mockRejectedValue(boom());
+        const p = new AnthropicProvider('k');
+        (p as unknown as Stubbable).client = { messages: { create } };
+        return { p, create };
+      },
+    },
+  ];
+
+  for (const c of cases) {
+    it(`${c.name}: maxRetries:0 makes exactly one HTTP call on 500`, async () => {
+      const { p, create } = c.make();
+      await expect(
+        (p as OpenAIProvider).completeStructured({
+          model: 'm',
+          messages,
+          schema,
+          schemaName: 'x',
+          maxRetries: 0,
+        }),
+      ).rejects.toMatchObject({ status: 500 });
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it(`${c.name}: default keeps transport retry (more than one call)`, async () => {
+      // Fake timers: withRetry backs off with real setTimeout (250 ms × 2^n),
+      // which made this case take >20 s for anthropic.
+      vi.useFakeTimers();
+      try {
+        const { p, create } = c.make();
+        const settled = expect(
+          (p as OpenAIProvider).completeStructured({ model: 'm', messages, schema, schemaName: 'x' }),
+        ).rejects.toMatchObject({ status: 500 });
+        await vi.runAllTimersAsync();
+        await settled;
+        expect(create.mock.calls.length).toBeGreaterThan(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  }
+});

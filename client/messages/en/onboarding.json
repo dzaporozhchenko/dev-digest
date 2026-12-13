@@ -5,13 +5,91 @@
   "regenerate": "Regenerate",
   "regenerating": "Regenerating…",
   "unknownError": "Unknown error",
+  "open": "Open",
   "generate": {
     "title": "Generate onboarding tour",
-    "body": "DevDigest indexes the repo and specs, then writes a 5-section guided tour: overview, architecture, key modules, getting started, and conventions & gotchas.",
+    "body": "DevDigest indexes the repo and writes a guided tour: architecture, critical paths, how to run, a reading order, and first tasks.",
+    "estimate": "Takes 30–60s and ~5,000 tokens",
     "cta": "Generate onboarding tour",
     "generating": "Generating…"
   },
   "loadError": {
     "title": "Couldn’t load the onboarding tour"
+  },
+  "sectionTitle": {
+    "architecture_overview": "Architecture overview",
+    "critical_paths": "Critical paths",
+    "how_to_run": "How to run locally",
+    "guided_reading": "Guided reading path",
+    "first_tasks": "First tasks"
+  },
+  "reason": {
+    "no_clone": "No local clone — tour may miss files",
+    "index_missing": "Index missing — tour may miss files",
+    "index_partial": "Index partial — tour may miss files",
+    "index_failed": "Index failed — tour may miss files",
+    "index_disabled": "Indexing disabled — tour may miss files"
+  },
+  "reasonShort": {
+    "llm_unconfigured": "no model configured",
+    "llm_failed": "model call failed",
+    "llm_invalid": "model returned invalid output"
+  },
+  "placeholder": {
+    "needsModel": "Needs the model — {reason}. Configure a provider in Settings and Regenerate.",
+    "noGraph": "No import graph available",
+    "noReadingPath": "No reading path available",
+    "noRunSteps": "No scripts or manifests found"
+  },
+  "header": {
+    "title": "Onboarding for {repo}",
+    "generatedFrom": "Generated from index of {files} files · last refreshed {ago}",
+    "usage": "{tokens} tokens · ${cost}",
+    "usageNoCost": "{tokens} tokens · —"
+  },
+  "stale": {
+    "body": "Stale — index changed since this tour was generated",
+    "action": "Regenerate"
+  },
+  "lastAttempt": {
+    "keptPrevious": "Regenerate produced a fallback — showing tour from {date}",
+    "failed": "Regenerate failed — showing tour from {date}",
+    "failedNoTour": "Generation failed — no tour yet",
+    "retry": "Retry"
+  },
+  "share": {
+    "button": "Share link",
+    "copied": "Link copied — opens on machines running this DevDigest",
+    "fallbackLabel": "Copy this link"
+  },
+  "copy": {
+    "button": "Copy",
+    "copied": "Copied"
+  },
+  "toc": {
+    "title": "On this page"
+  },
+  "polling": {
+    "generating": "Generating onboarding tour…",
+    "tooLong": "Taking longer than expected",
+    "retry": "Retry"
+  },
+  "resync": {
+    "button": "Re-index",
+    "started": "Re-index started"
+  },
+  "complexity": {
+    "low": "Low complexity",
+    "medium": "Medium complexity"
+  },
+  "diagram": {
+    "label": "Module import graph",
+    "truncated": "Showing the largest modules only"
+  },
+  "ago": {
+    "now": "just now",
+    "minutes": "{n}m ago",
+    "hours": "{n}h ago",
+    "days": "{n}d ago"
   }
 }

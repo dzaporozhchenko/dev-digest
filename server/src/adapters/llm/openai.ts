@@ -94,7 +94,7 @@ export class OpenAIProvider implements LLMProvider {
     let lastRaw = '';
 
     for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
-      const res = await withRetry(() =>
+      const attemptCall = () =>
         withTimeout(
           this.client.chat.completions.create({
             model: req.model,
@@ -106,8 +106,9 @@ export class OpenAIProvider implements LLMProvider {
             },
           }),
           req.timeoutMs ?? DEFAULT_TIMEOUT,
-        ),
-      );
+        );
+      // maxRetries === 0 means the caller owns retry policy (e.g. paid one-shot jobs): no transport retry.
+      const res = req.maxRetries === 0 ? await attemptCall() : await withRetry(attemptCall);
       lastRaw = res.choices?.[0]?.message?.content ?? '';
       tokensIn += res.usage?.prompt_tokens ?? 0;
       tokensOut += res.usage?.completion_tokens ?? 0;

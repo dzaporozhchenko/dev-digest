@@ -79,6 +79,7 @@ flowchart TB
     skills["skills<br/>/skills · /skills/:id · /skills/import/preview"]
     conventions["conventions<br/>/repos/:id/conventions · /extract · /skills<br/>/conventions/:id"]
     projectContext["project-context<br/>/repos/:id/context-docs · /repos/:id/context-docs/content?path="]
+    onboarding["onboarding<br/>GET /repos/:id/onboarding · POST /repos/:id/onboarding/generate (202, job onboarding.generate)"]
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
@@ -160,6 +161,20 @@ What the reviewer actually sends to the model is assembled in
   default); an answer arriving after the job deadline is discarded, not written. A re-scan replaces only `pending` rows and skips rules the user already
   accepted/rejected. `POST /repos/:id/conventions/skills` saves accepted ids only,
   as `type: convention`, `source: extracted`, with `evidence_files`.
+- **Onboarding Tour: facts in code, one model call, never worse than before.**
+  `POST /repos/:id/onboarding/generate` enqueues one `onboarding.generate` job per repo
+  (202 `{job_id, status}`; an in-flight job is returned instead of a second one) and
+  `GET /repos/:id/onboarding` returns `{state: none|generating|ready, job, tour, stale,
+  last_attempt}`. A foreign or unknown repo is a 404 before any `repoIntel` call. The job
+  collects facts through `repoIntel` (`getRepoFacts` · `getGraphFacts` · `getEndpointFacts`;
+  env files contribute variable names only), makes **one** structured call (feature model
+  `onboarding`, `maxRetries: 0`, 90s; the job gets 150s and `retries: 0`), merges the
+  grounded output in code, and replaces the stored tour (`onboarding` table, one row per
+  repo). Without a key or on model failure a facts-only `skeleton` tour is written — but it
+  never overwrites an existing complete/degraded tour (reported as
+  `last_attempt.outcome = skeleton_kept_previous`). A `queued`/`running` job that is not alive
+  in this process and is older than the stuck limit counts as orphaned (restart), so
+  Regenerate is never blocked. The attempt outcome lives in `jobs.payload`.
 - **Project Context Folder: paths in metadata, text at run time, no LLM.**
   `modules/project-context` lists the `.md` files of a repo checkout that match
   `PROJECT_CONTEXT_GLOBS` (default `**/{specs,docs,insights}/**/*.md`; the walk skips
