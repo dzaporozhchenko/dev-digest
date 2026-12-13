@@ -52,7 +52,6 @@
     "action": "Regenerate"
   },
   "lastAttempt": {
-    "keptPrevious": "Regenerate produced a fallback — showing tour from {date}",
     "failed": "Regenerate failed — showing tour from {date}",
     "failedNoTour": "Generation failed — no tour yet",
     "retry": "Retry"

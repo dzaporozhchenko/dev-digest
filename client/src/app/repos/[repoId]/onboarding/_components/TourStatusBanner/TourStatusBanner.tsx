@@ -93,11 +93,8 @@ export function TourStatusBanner({
       {lastAttempt && (
         <div role="status" style={box(lastAttempt.outcome === "failed" ? "error" : "info")}>
           <Icon.AlertOctagon size={15} />
-          <span>
-            {lastAttempt.outcome === "failed"
-              ? t("lastAttempt.failed", { date })
-              : t("lastAttempt.keptPrevious", { date })}
-          </span>
+          {/* AC-6: a regenerate that fell back to a skeleton (or failed outright) is a failed attempt. */}
+          <span>{t("lastAttempt.failed", { date })}</span>
         </div>
       )}
     </>

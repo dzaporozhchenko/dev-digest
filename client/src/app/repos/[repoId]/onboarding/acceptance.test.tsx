@@ -68,9 +68,8 @@ afterEach(() => {
 
 describe("AC-6 notice", () => {
   // Spec AC-6 observable: LLM fails on the regenerate -> last_attempt {skeleton_kept_previous, llm_failed};
-  // "the UI shows the notice 'Regenerate failed — showing tour from <date>'". The implementation renders
-  // "Regenerate produced a fallback — …" for outcome skeleton_kept_previous.
-  it.fails("AC-6: skeleton_kept_previous + llm_failed shows 'Regenerate failed — showing tour from <date>' [DEFECT: wrong copy]", () => {
+  // "the UI shows the notice 'Regenerate failed — showing tour from <date>'". (Was a defect: wrong copy; fixed.)
+  it("AC-6: skeleton_kept_previous + llm_failed shows 'Regenerate failed — showing tour from <date>'", () => {
     q.data = state({
       state: "ready",
       tour: tour(),
