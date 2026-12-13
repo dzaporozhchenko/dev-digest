@@ -18,6 +18,8 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [mermaid-diagram](mermaid-diagram/SKILL.md) | Shared | Mermaid diagrams in markdown (flowcharts, sequence, ERD, …) |
 | [demo-video](demo-video/SKILL.md) | Shared | Our own: scenario `docs/demos/<branch>.md` (drafted from a prompt or the branch via its template, or hand-written) → agent-browser run in its own Chrome → paced .mp4 with captions in `demo/<branch>/` (git-ignored), status written back into the scenario; human guide in its README.md |
 | [engineering-insights](engineering-insights/SKILL.md) | Shared | Read and append per-module `INSIGHTS.md` — durable, append-only session lessons |
+| [run-plan](run-plan/SKILL.md) | Shared | Our own: `/run-plan plan:<path>` — runs an approved Implementation Plan through `implementer` agents (multi-agent by phases or single-agent), `scripts/gates.sh`, `architecture-reviewer` ‖ `plan-verifier` on the `review-diff.sh` bundle, and a bounded fix loop; never commits |
+| [workflow-retro](workflow-retro/SKILL.md) | Shared | Our own, manual only: `/workflow-retro [deep]` — retrospective of a multi-agent run (tokens, cache hit, tools, parallelism, what was hard/duplicated/missed) with actionable recommendations; appends a row to `docs/retros/ledger.md` |
 
 ## What Are Skills?
 
