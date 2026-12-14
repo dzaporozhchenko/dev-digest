@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, PrFile } from "@devdigest/shared";
 import shell from "../../../../messages/en/shell.json";
@@ -116,5 +116,47 @@ describe("FileCard findings", () => {
     renderCard(api([]));
     expect(screen.queryByTestId("file-finding-dot")).toBeNull();
     expect(screen.queryByTestId("finding-stripe")).toBeNull();
+  });
+});
+
+describe("FileCard deep-link target", () => {
+  const BIG: PrFile = { ...FILE, additions: 500 };
+  const renderTarget = (focusLine: number | null | undefined, file: PrFile = FILE, collapsed?: boolean) =>
+    render(
+      <NextIntlClientProvider locale="en" messages={{ shell }}>
+        <FileCard file={file} focusLine={focusLine} collapsed={collapsed} />
+      </NextIntlClientProvider>,
+    );
+
+  it("AC-31: scrolls to and highlights the target line, then drops the highlight", () => {
+    vi.useFakeTimers();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderTarget(2);
+    const row = document.querySelector<HTMLElement>('[data-new-line="2"]')!;
+    expect(scroll).toHaveBeenCalledWith({ block: "center" });
+    expect(scroll.mock.instances[0]).toBe(row);
+    expect(row.style.outline).toContain("var(--accent)");
+    act(() => void vi.advanceTimersByTime(2500));
+    expect(row.style.outline).toBe("");
+    vi.useRealTimers();
+  });
+
+  it("AC-31: a line that is not rendered falls back to the file header", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderTarget(99);
+    expect(scroll.mock.instances[0]).toBe(screen.getByTestId("file-header"));
+  });
+
+  it("AC-30: target opens a card that would start collapsed (size or collapsed group)", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderTarget(null, BIG, true);
+    expect(screen.getByText("added")).toBeTruthy();
+  });
+
+  it("non-target card stays collapsed", () => {
+    renderTarget(undefined, BIG, true);
+    expect(screen.queryByText("added")).toBeNull();
   });
 });

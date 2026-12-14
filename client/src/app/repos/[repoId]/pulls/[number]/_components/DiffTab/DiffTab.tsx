@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SectionLabel, Button } from "@devdigest/ui";
-import { type DiffCommentApi, type DiffFindingsApi } from "@/components/diff-viewer";
+import { type DiffCommentApi, type DiffFindingsApi, type DiffTarget } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, usePrReviews, useFindingAction } from "@/lib/hooks/reviews";
 import { useSmartDiff } from "@/lib/hooks/smart-diff";
 import { notify } from "@/lib/toast";
@@ -31,6 +32,15 @@ export function DiffTab({ prId, filesCount, additions, deletions, files, canComm
   const { data: reviews } = usePrReviews(prId);
   const { data: smartDiff } = useSmartDiff(prId, headSha);
   const action = useFindingAction();
+  const params = useSearchParams();
+  const targetFile = params.get("file");
+  const targetLineRaw = params.get("line");
+  const target = React.useMemo<DiffTarget | null>(() => {
+    if (!targetFile) return null;
+    const n = Number.parseInt(targetLineRaw ?? "", 10);
+    return { file: targetFile, line: n > 0 ? n : null };
+  }, [targetFile, targetLineRaw]);
+  const targetMissing = !!target && !files.some((f) => f.path === target.file);
   // One switch for GitHub comments and review findings; starts shown so findings are
   // visible without a click.
   const [showComments, setShowComments] = React.useState(true);
@@ -100,6 +110,11 @@ export function DiffTab({ prId, filesCount, additions, deletions, files, canComm
       >
         {t("smartDiff.sectionTitle")}
       </SectionLabel>
+      {targetMissing && (
+        <div role="status" style={{ color: "var(--text-muted)", fontSize: 13, marginBottom: 8 }}>
+          {t("smartDiff.fileNotInDiff")}
+        </div>
+      )}
       <SmartDiffView
         files={files}
         smartDiff={smartDiff}
@@ -107,6 +122,7 @@ export function DiffTab({ prId, filesCount, additions, deletions, files, canComm
         commenting={commenting}
         reviewCount={reviewCount}
         totals={{ files: filesCount, additions, deletions }}
+        target={targetMissing ? null : target}
       />
     </section>
   );

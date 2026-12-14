@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { OpenAIProvider } from '../src/adapters/llm/openai.js';
 import { AnthropicProvider } from '../src/adapters/llm/anthropic.js';
+import { OpenRouterProvider } from '@devdigest/reviewer-core';
 
 const schema = z.object({ ok: z.boolean() });
 const messages = [{ role: 'user' as const, content: 'hi' }];
@@ -68,4 +69,26 @@ describe('completeStructured transport retries', () => {
       }
     });
   }
+});
+
+describe('openrouter completeStructured with a caller timeout', () => {
+  const make = (create: ReturnType<typeof vi.fn>) => {
+    const p = new OpenRouterProvider('k');
+    (p as unknown as Stubbable).client = { chat: { completions: { create } } };
+    return p;
+  };
+  const req = { model: 'm', messages, schema, schemaName: 'x', maxRetries: 0, timeoutMs: 1000 };
+
+  it('makes exactly one HTTP call on 500', async () => {
+    const create = vi.fn().mockRejectedValue(boom());
+    await expect(make(create).completeStructured(req)).rejects.toMatchObject({ status: 500 });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]?.[1]).toEqual({ timeout: 1000, maxRetries: 0 });
+  });
+
+  it('makes exactly one HTTP call on invalid JSON', async () => {
+    const create = vi.fn().mockResolvedValue({ choices: [{ message: { content: 'not json' } }] });
+    await expect(make(create).completeStructured(req)).rejects.toThrow(/failed schema validation/);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
 });

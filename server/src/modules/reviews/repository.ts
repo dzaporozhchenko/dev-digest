@@ -32,6 +32,10 @@ export class ReviewRepository {
     return pullRepo.getPull(this.db, workspaceId, prId);
   }
 
+  getPullSnapshot(workspaceId: string, prId: string) {
+    return pullRepo.getPullSnapshot(this.db, workspaceId, prId);
+  }
+
   getRepo(repoId: string): Promise<typeof t.repos.$inferSelect | undefined> {
     return pullRepo.getRepo(this.db, repoId);
   }
