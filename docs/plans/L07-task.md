@@ -263,6 +263,7 @@ Status: переглянуто після cross-model review (notes §10); де�
   - URL лише з заземлених шляхів.
 
 ## Відкриті питання й рекомендації
+- У spec відкритих питань немає (розділ «Resolved questions», статус approved 2026-12-14); рішення після cross-model review перенесено в spec D3, D6, D9, D13, D15, D17, D19.
 - Q1 вирішено: невідомий **рядок** `kind` → `other`, решта → `llm_invalid` (звужено після review).
 - **Rec1** Якщо колись буде кілька процесів API — додати advisory lock на PR при admission/commit (відкладено).
 
@@ -285,7 +286,7 @@ Status: переглянуто після cross-model review (notes §10); де�
 | AC-14 | S7 | brief-service (options), llm-structured-retries (openrouter) | AC-37 | S10 | PrBriefSection (DOM order) |
 | AC-15 | S7 | brief-service (log spy + `usage`) | AC-38 | S6, S8, S10 | PrBriefSection (keyed messages) |
 | AC-16 | S7 | brief-service (override / default) | AC-39 | S8 | RiskPillRow |
-| AC-17 | S3, S5 | brief-input (+ Unicode, hard limit), project-context-reader | AC-40 | S5 | brief-input |
+| AC-17 | S3, S5, S7 | brief-input (+ Unicode, hard limit, never-cut > бюджету), brief-service (`job_failed`, 0 calls), project-context-reader | AC-40 | S5 | brief-input |
 | AC-18 | S5, S7 | brief-hunks, brief-service (запит до провайдера) | AC-41 | S8 | InlineCodeText, RiskPillRow |
 | AC-19 | S3, S7, S9 | brief.it (no intent, degraded blast, no clone) | AC-42 | S7, S9 | brief.it (404, limiter за workspace) |
 | AC-20 | S5, S7 | brief-model-output (kind ×3), brief-service (`{"summary":1}`) | AC-43 | S7, S9 | brief-service (секрет у помилці), brief.it (grep record + log) |
