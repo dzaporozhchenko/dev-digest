@@ -91,10 +91,10 @@ describe('ProjectContextService.resolveForRun', () => {
   });
 
   it('returns empty (and does not touch fs) with no attachments or a null clone', async () => {
-    expect(await svc().resolveForRun(root, [], log)).toEqual({ specs: [], meta: [] });
+    expect(await svc().resolveForRun(root, [], log)).toEqual({ specs: [], meta: [], skipped: [] });
     expect(
       await svc().resolveForRun(null, [{ path: 'docs/a.md', via: 'agent' }], log),
-    ).toEqual({ specs: [], meta: [] });
+    ).toEqual({ specs: [], meta: [], skipped: [{ path: 'docs/a.md', reason: 'no_clone' }] });
     expect(logs.join('\n')).toMatch(/no checkout/);
   });
 
@@ -150,5 +150,36 @@ describe('ProjectContextService.resolveForRun', () => {
     await put('docs/a.md', 'short');
     const res = await svc().resolveForRun(root, [{ path: 'docs/a.md', via: 'agent' }], log);
     expect(res.meta[0]).not.toHaveProperty('truncated');
+  });
+
+  it('limits: 6 docs at {2500, 5} -> <=5 used, re-measured sum <= 2500, 6th never read', async () => {
+    const attach = [];
+    for (let i = 0; i < 6; i++) {
+      await put(`docs/d${i}.md`, 'x'.repeat(900));
+      attach.push({ path: `docs/d${i}.md`, via: 'agent' });
+    }
+    const res = await svc().resolveForRun(root, attach, log, { maxTokens: 2500, maxDocs: 5 });
+    expect(res.meta.length).toBeLessThanOrEqual(5);
+    expect(res.specs.reduce((n, s) => n + tokenizer.count(s.content), 0)).toBeLessThanOrEqual(2500);
+    expect(res.skipped.some((s) => s.reason === 'budget')).toBe(true);
+    // maxDocs: the doc past the cap is not read at all (its file is gone, yet reason stays 'budget')
+    await rm(join(root, 'docs/d5.md'));
+    const res2 = await svc().resolveForRun(root, attach, log, { maxTokens: 100_000, maxDocs: 5 });
+    expect(res2.meta).toHaveLength(5);
+    expect(res2.skipped).toEqual([{ path: 'docs/d5.md', reason: 'budget' }]);
+  });
+
+  it('re-measures truncation for token-dense text (CJK/emoji)', async () => {
+    await put('docs/cjk.md', '漢字😀'.repeat(500));
+    const count = (x: string) => [...x].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 3 : 1), 0);
+    const s = new ProjectContextService({
+      config: { projectContextGlobs: DEFAULT_PROJECT_CONTEXT_GLOBS },
+      tokenizer: { count },
+      db: {},
+    } as unknown as Container);
+    const res = await s.resolveForRun(root, [{ path: 'docs/cjk.md', via: 'agent' }], log, {
+      maxTokens: 1000,
+    });
+    expect(res.specs.reduce((n, sp) => n + count(sp.content), 0)).toBeLessThanOrEqual(1000);
   });
 });

@@ -20,6 +20,8 @@ export interface ResolvedProjectContext {
   specs: { source: string; content: string }[];
   /** Trace attribution, same order. */
   meta: ContextDocMeta[];
+  /** Attachments that did not make it in, with the reason. */
+  skipped: { path: string; reason: 'missing' | 'outside_roots' | 'budget' | 'no_clone' }[];
 }
 
 /** Minimal sink for run-time progress lines (RunLogger-compatible). */
@@ -83,34 +85,61 @@ export class ProjectContextService {
     clonePath: string | null,
     attachments: DocAttachment[],
     log: ContextLog,
+    limits?: { maxTokens?: number; maxDocs?: number },
   ): Promise<ResolvedProjectContext> {
-    const out: ResolvedProjectContext = { specs: [], meta: [] };
+    const out: ResolvedProjectContext = { specs: [], meta: [], skipped: [] };
     if (attachments.length === 0) {
       log.info('project context: no documents attached');
       return out;
     }
     if (!clonePath) {
       log.info(`project context: repo has no checkout — skipped ${attachments.length} document(s)`);
+      out.skipped = attachments.map((a) => ({ path: a.path, reason: 'no_clone' as const }));
       return out;
     }
 
-    let remaining = MAX_PROJECT_CONTEXT_TOKENS;
+    let remaining = limits?.maxTokens ?? MAX_PROJECT_CONTEXT_TOKENS;
+    const maxDocs = limits?.maxDocs ?? Infinity;
     const skipped: string[] = [];
     for (const a of attachments) {
       const path = acceptDocPath(a.path, this.inRoots);
-      const text = path ? await readDoc(clonePath, path) : null;
-      if (!path || text == null) {
-        skipped.push(`${a.path} (${path ? 'not found in this repo' : 'outside the context roots'})`);
+      if (!path) {
+        out.skipped.push({ path: a.path, reason: 'outside_roots' });
+        skipped.push(`${a.path} (outside the context roots)`);
         continue;
       }
-      if (remaining < MIN_DOC_TOKENS_TO_INCLUDE) {
+      // Budget checks come before the read: an exhausted budget reads no more files.
+      if (out.specs.length >= maxDocs || remaining < MIN_DOC_TOKENS_TO_INCLUDE) {
+        out.skipped.push({ path, reason: 'budget' });
         skipped.push(`${path} (token budget exhausted)`);
+        continue;
+      }
+      const text = await readDoc(clonePath, path);
+      if (text == null) {
+        out.skipped.push({ path, reason: 'missing' });
+        skipped.push(`${a.path} (not found in this repo)`);
         continue;
       }
       const tokens = this.container.tokenizer.count(text);
       const truncated = tokens > remaining;
-      const content = truncated ? truncateToTokens(text, tokens, remaining) : text;
-      const used = truncated ? this.container.tokenizer.count(content) : tokens;
+      let content = text;
+      let used = tokens;
+      if (truncated) {
+        // truncateToTokens is a ratio estimate: re-measure and cut again until it really fits.
+        let budget = remaining;
+        content = truncateToTokens(text, tokens, budget);
+        used = this.container.tokenizer.count(content);
+        while (used > remaining && budget > 0) {
+          budget = Math.min(budget - 1, Math.floor((budget * remaining) / used));
+          content = budget > 0 ? truncateToTokens(text, tokens, budget) : '';
+          used = this.container.tokenizer.count(content);
+        }
+        if (used > remaining || content === '') {
+          out.skipped.push({ path, reason: 'budget' });
+          skipped.push(`${path} (token budget exhausted)`);
+          continue;
+        }
+      }
       remaining -= used;
       out.specs.push({ source: path, content });
       out.meta.push({

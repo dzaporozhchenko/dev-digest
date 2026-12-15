@@ -133,6 +133,12 @@ Output the report below. Do **not** commit or push. Offer next steps: INSIGHTS P
 candidates the agents proposed (`.claude/skills/engineering-insights/SKILL.md`), `test-writer` for
 reported test gaps, `doc-writer` if the plan asks for docs, and `/workflow-retro` to review the run.
 
+Route each test gap by **where the test must be written** before offering an agent:
+`client/`, `server/`, `reviewer-core/` unit / it-tests → `test-writer`; e2e flows
+(`e2e/specs/*.flow.json`) are outside test-writer's write scope (see
+`.claude/agents/test-writer.md`) → `implementer`, and only if the flow needs no LLM call or
+data mutation the e2e harness forbids — otherwise say so and leave it as a manual check.
+
 ## Output format (final report)
 
 ```
@@ -152,7 +158,7 @@ reported test gaps, `doc-writer` if the plan asks for docs, and `/workflow-retro
 - **remaining (needs human):** <list, or "none">
 
 ### Test gaps (not fixed here)
-- <id — what is missing> (or "none")  → suggest `test-writer`
+- <id — what is missing> (or "none")  → suggest `test-writer` (unit / it) · `implementer` (e2e) · manual check
 
 ### Next step
 Working tree is ready for review. Not committed — by design. Optional: INSIGHTS Phase B · `/workflow-retro`.

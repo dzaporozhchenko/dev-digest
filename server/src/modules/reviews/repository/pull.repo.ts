@@ -18,6 +18,22 @@ export async function getPull(
   return row;
 }
 
+/** Pull row + files read in one repeatable-read snapshot, so head SHA and files agree. */
+export async function getPullSnapshot(
+  db: Db,
+  workspaceId: string,
+  prId: string,
+): Promise<{ pull: PullRow; files: (typeof t.prFiles.$inferSelect)[] } | undefined> {
+  return db.transaction(
+    async (tx) => {
+      const pull = await getPull(tx as unknown as Db, workspaceId, prId);
+      if (!pull) return undefined;
+      return { pull, files: await getPrFiles(tx as unknown as Db, prId) };
+    },
+    { isolationLevel: 'repeatable read' },
+  );
+}
+
 export async function getRepo(
   db: Db,
   repoId: string,

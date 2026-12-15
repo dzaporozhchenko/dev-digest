@@ -15,5 +15,49 @@
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
-  }
+  },
+  "section": {
+    "title": "PR Brief"
+  },
+  "generate": "Generate brief",
+  "regenerate": "Regenerate",
+  "generating": "Generating…",
+  "empty": {
+    "body": "No brief yet. Generate one to see risks and where to start reviewing."
+  },
+  "riskAreas": "Risk areas",
+  "reviewFocus": "Review focus — read these first",
+  "focusRow": {
+    "aria": "Open {file} at line {line}"
+  },
+  "stale": "New commits since this brief",
+  "notInDiff": "File not in this PR’s diff",
+  "notInDiffMarker": "not in diff",
+  "severity": {
+    "high": "High severity",
+    "medium": "Medium severity",
+    "low": "Low severity"
+  },
+  "kind": {
+    "security": "Security",
+    "db_migration": "Database migration",
+    "breaking_api": "Breaking API change",
+    "perf": "Performance",
+    "deps": "Dependencies",
+    "other": "Other"
+  },
+  "failed": {
+    "withBrief": "Brief generation failed — showing brief from {date}",
+    "noBrief": "Brief generation failed"
+  },
+  "reason": {
+    "llm_unconfigured": "Configure a provider for Risk Brief in Settings",
+    "llm_failed": "The model call failed. Try again.",
+    "llm_invalid": "The model returned an unusable answer. Try again.",
+    "no_files": "This PR has no changed files to summarize.",
+    "job_failed": "Brief generation did not finish. Try again."
+  },
+  "settingsLink": "Open Settings",
+  "retry": "Retry",
+  "timedOut": "Taking longer than expected"
 }

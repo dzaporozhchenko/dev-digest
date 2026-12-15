@@ -70,6 +70,7 @@ flowchart TB
   end
   subgraph Review["Review & runs"]
     intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
+    brief["brief<br/>GET /pulls/:id/brief · POST /pulls/:id/brief/generate (202, job brief.generate)"]
     smartDiff["smart-diff<br/>/pulls/:id/smart-diff (files by role, no LLM)"]
     blast["blast<br/>/pulls/:id/blast (repo-intel index, no LLM) · /pulls/:id/history (prior PRs, GitHub)"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]
@@ -175,6 +176,16 @@ What the reviewer actually sends to the model is assembled in
   `last_attempt.outcome = skeleton_kept_previous`). A `queued`/`running` job that is not alive
   in this process and is older than the stuck limit counts as orphaned (restart), so
   Regenerate is never blocked. The attempt outcome lives in `jobs.payload`.
+- **PR Brief: facts in code, one model call, an old brief is never lost.**
+  `POST /pulls/:id/brief/generate` (202 `{job_id, status}`, 10/min keyed per workspace) enqueues
+  one `brief.generate` job per PR (an in-flight job is returned instead of a second one; a
+  `queued`/`running` job older than 90 s counts as failed `job_failed`). `GET /pulls/:id/brief`
+  returns `{state: none|generating|ready, job, brief, stale, last_attempt}`; a foreign or unknown
+  PR is an identical 404. The job builds a bounded input (diff, Intent, Blast, description, attached
+  specs), makes **one** structured call (feature model `risk_brief`, `maxRetries: 0`), grounds paths
+  and lines against the diff, then `commitResult` upserts `pr_brief` in one transaction only if the job
+  is still the newest for that PR (a delayed older job records `superseded`). Failures keep the
+  previous brief and store only a fixed reason message in `jobs.payload`. Never generated on import or GET.
 - **Project Context Folder: paths in metadata, text at run time, no LLM.**
   `modules/project-context` lists the `.md` files of a repo checkout that match
   `PROJECT_CONTEXT_GLOBS` (default `**/{specs,docs,insights}/**/*.md`; the walk skips

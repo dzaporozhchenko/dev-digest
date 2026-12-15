@@ -12,7 +12,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { PrFile, SmartDiff, SmartDiffRole } from "@devdigest/shared";
-import { DiffViewer, type DiffCommentApi, type DiffFindingsApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingsApi, type DiffTarget } from "@/components/diff-viewer";
 import { COLLAPSED_ROLES, ROLE_COLOR, ROLE_DESC_KEY, ROLE_LABEL_KEY } from "./constants";
 import { filesWithFindings, groupFiles } from "./helpers";
 import { s } from "./styles";
@@ -32,6 +32,7 @@ export function SmartDiffView({
   commenting,
   reviewCount,
   totals,
+  target,
 }: {
   /** PR files in GitHub order. */
   files: PrFile[];
@@ -43,6 +44,8 @@ export function SmartDiffView({
   reviewCount: number;
   /** PR-level totals for the "N files · +A −D" summary. */
   totals: DiffTotals;
+  /** Deep-link target: its group is expanded once per target. */
+  target?: DiffTarget | null;
 }) {
   const t = useTranslations("prReview");
   const [order, setOrder] = React.useState<Order>("smart");
@@ -51,8 +54,25 @@ export function SmartDiffView({
 
   const groups = React.useMemo(() => (smartDiff ? groupFiles(files, smartDiff) : []), [files, smartDiff]);
 
+  // Deps [target, groups]: smartDiff may arrive after the target. Once per file|line, so the
+  // user can collapse the group again.
+  const applied = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!target) return;
+    const key = `${target.file}|${target.line}`;
+    const role = groups.find((g) => g.files.some((f) => f.path === target.file))?.role;
+    if (!role || applied.current === key) return;
+    applied.current = key;
+    setClosed((prev) => {
+      if (!prev.has(role)) return prev;
+      const next = new Set(prev);
+      next.delete(role);
+      return next;
+    });
+  }, [target, groups]);
+
   if (!smartDiff) {
-    return <DiffViewer files={files} commenting={commenting} findings={findings} />;
+    return <DiffViewer files={files} commenting={commenting} findings={findings} target={target} />;
   }
 
   const toggle = (role: SmartDiffRole) =>
@@ -97,7 +117,7 @@ export function SmartDiffView({
       {reviewCount === 0 && <div style={s.hint}>{t("smartDiff.noReviewYet")}</div>}
 
       {order === "original" ? (
-        <DiffViewer files={files} commenting={commenting} findings={findings} />
+        <DiffViewer files={files} commenting={commenting} findings={findings} target={target} />
       ) : (
         groups.map((g) => {
           const empty = g.files.length === 0;
@@ -141,6 +161,7 @@ export function SmartDiffView({
                   commenting={commenting}
                   findings={findings}
                   collapsed={COLLAPSED_ROLES.includes(g.role)}
+                  target={target}
                 />
               )}
             </section>
