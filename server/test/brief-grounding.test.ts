@@ -39,6 +39,16 @@ describe('brief grounding', () => {
     expect(g.review_focus.map((f) => f.line)).toEqual([52, null, 10, 3]);
     expect(g.grounding.lines_repaired).toBe(4);
   });
+  it('AC-5/AC-25: a focus item without a line gets the first valid line; no-line file stays null', () => {
+    const g = groundBrief(
+      out({ review_focus: [
+        { file: 'src/b.ts', line: null, reason: 'r' },
+        { file: 'caller.ts', line: null, reason: 'r' },
+        { file: 'bin.png', line: null, reason: 'r' },
+      ] }), retained, files);
+    expect(g.review_focus.map((f) => f.line)).toEqual([1, 5, null]);
+    expect(g.grounding.lines_repaired).toBe(2);
+  });
   it('AC-25: blast-only file lines repair to caller lines; diff takes priority', () => {
     const g = groundBrief(out({ review_focus: [{ file: 'caller.ts', line: 8, reason: 'r' }] }), retained, files);
     expect(g.review_focus[0]!.line).toBe(9);

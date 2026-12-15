@@ -89,10 +89,20 @@ export function groundBrief(
     });
   }
 
+  /** First valid line of a target (first hunk start / lowest caller line); null when it has none. */
+  const firstLine = (t: NonNullable<ReturnType<typeof target>>): number | null =>
+    t.ranges ? (t.ranges[0]?.[0] ?? null) : t.lines && t.lines.size > 0 ? Math.min(...t.lines) : null;
+
   let focus: ReviewFocusItem[] = [];
   for (const f of output.review_focus) {
     const t = target(f.file);
-    const line = t ? fix(t, f.line) : null;
+    // A focus item is "file:line" (D9): a missing model line is filled with the file's first valid line.
+    let line: number | null = null;
+    if (t && f.line !== null) line = fix(t, f.line);
+    else if (t) {
+      line = firstLine(t);
+      if (line !== null) g.lines_repaired++;
+    }
     const dup = !!t && focus.some((x) => x.file === t.path && x.line === line);
     if (!t || dup || focus.length >= FOCUS_MAX) g.focus_dropped++;
     else focus.push({ file: t.path, line, reason: ellipsize(f.reason, REASON_MAX) });

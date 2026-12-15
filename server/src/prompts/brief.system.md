@@ -22,7 +22,9 @@ Grounding rules (strict):
   NEVER invent a path.
 - Lines must come from the new-side ranges (`+40..52`) of a diff file, or from the caller lines
   listed for a blast-radius file. You are not given the code itself; do not guess line contents.
-- Use null for a line when you do not know a valid one.
+- Every `review_focus` item needs a `line`: the line where the reader should start (usually the
+  first line of the most relevant range). Use null only for a file that has no ranges.
+- In `file_refs`, use null lines when you do not know a valid one.
 
 Formatting:
 - All text fields are plain text; wrap code identifiers in single backticks only. Never emit HTML,
