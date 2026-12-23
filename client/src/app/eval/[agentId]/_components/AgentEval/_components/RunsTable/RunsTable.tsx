@@ -12,12 +12,12 @@ const COLS = ["startedAt", "status", "version", "model", "dataset", "recall", "p
 export function RunsTable({
   runs,
   selected,
-  onToggle,
+  onSelect,
   onCompare,
 }: {
   runs: EvalRunSummary[];
   selected: string[];
-  onToggle: (id: string) => void;
+  onSelect: (id: string, on: boolean) => void;
   onCompare: () => void;
 }) {
   const t = useTranslations("evalAgent.runs");
@@ -56,7 +56,7 @@ export function RunsTable({
                     <td style={s.td}>
                       <Checkbox
                         checked={selected.includes(r.id)}
-                        onChange={() => onToggle(r.id)}
+                        onChange={(on) => onSelect(r.id, on)}
                         label={<span style={s.srOnly}>{t("select", { when })}</span>}
                       />
                     </td>

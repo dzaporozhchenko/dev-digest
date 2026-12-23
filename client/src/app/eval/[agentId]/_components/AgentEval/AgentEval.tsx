@@ -41,8 +41,10 @@ export function AgentEval({ agentId }: { agentId: string }) {
   const minV = Math.min(...KEYS.flatMap(series));
   const disabledReason = caseCount === 0 ? t("disabledNoCases") : runList.some(isActive) ? t("disabledActive") : undefined;
 
-  const toggle = (id: string) =>
-    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  // Set, don't flip: the vendored Checkbox (a <button> inside a <label>) can fire twice for one
+  // click in Firefox/Safari when the check icon is hit, and two flips would cancel out.
+  const select = (id: string, on: boolean) =>
+    setSelected((cur) => (on ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id)));
 
   const crumb = [
     { label: t("page.crumbLab") },
@@ -148,7 +150,7 @@ export function AgentEval({ agentId }: { agentId: string }) {
           )}
         </div>
 
-        <RunsTable runs={runList} selected={selected} onToggle={toggle} onCompare={() => setComparing(true)} />
+        <RunsTable runs={runList} selected={selected} onSelect={select} onCompare={() => setComparing(true)} />
         {comparing && selected.length === 2 && (
           <CompareRunsModal runIds={[selected[0]!, selected[1]!]} onClose={() => setComparing(false)} />
         )}

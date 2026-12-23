@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../messages/en/evalAgent.json";
 
@@ -128,5 +128,25 @@ describe("AgentEval", () => {
     expect(dlg.getByText("+20pt")).toBeTruthy();
     expect(dlg.getByText("+ new").closest("[data-diff]")!.getAttribute("data-diff")).toBe("add");
     expect(dlg.getByRole("alert").textContent).toContain("d1 vs d2");
+  });
+
+  it("a selected run can be unselected, even if the click is delivered twice", () => {
+    runs = [mkRun("1"), mkRun("2")];
+    renderPage();
+    const box = () => screen.getAllByRole("checkbox")[0]!;
+    fireEvent.click(box());
+    // selected
+    expect(box().getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box());
+    // unselected again
+    expect(box().getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByText(/selected/)).toBeNull();
+    // Firefox/Safari can re-dispatch the click via the wrapping <label>; two clicks in one
+    // batch must still land on "checked", not cancel out
+    act(() => {
+      box().click();
+      box().click();
+    });
+    expect(box().getAttribute("aria-checked")).toBe("true");
   });
 });
