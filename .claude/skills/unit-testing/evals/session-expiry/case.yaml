@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: session-expiry
+expected_outcome: |
+  A passing session.test.ts that pins the clock with fake timers and a fixed system time, restores real timers after each test, never asserts the exact random id, uses no snapshots, and puts a behaviour comment before every expect.
+context:
+  scaffold_script: place-files.sh
