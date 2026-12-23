@@ -22,7 +22,7 @@ export function VerdictBanner({
   tokensOut = null,
 }: {
   verdict: Verdict;
-  summary: string | null;
+  summary: React.ReactNode;
   score: number | null;
   findingsCount: number;
   blockers: number;

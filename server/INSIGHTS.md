@@ -18,7 +18,12 @@ or delete an existing entry — correct one by appending a `Supersedes:` entry. 
 
 _Approaches that looked right and failed, with the reason. The highest-value section._
 
-_(none yet)_
+- **Inject an it-test's mock LLM under the feature's `defaultProvider`, not the provider another
+  test used.** `resolveFeatureModel` picks the provider from `FEATURE_MODELS` (`risk_brief` →
+  `openai`, `onboarding` → `openrouter`); a mock registered under the wrong key is never selected,
+  so the job calls the real adapter and ends `llm_failed` without any error pointing at the test
+  setup. Look up the feature's `defaultProvider` in `src/vendor/shared/contracts/platform.ts` first.
+  `server/test/brief.it.test.ts` · 2026-12-14
 
 ## What Works
 
@@ -41,6 +46,12 @@ _Structural facts about this code that are not written down elsewhere._
   status `running` as failed, so a row inserted before the app is built is already reaped
   when the test reads it. Build the app first, then insert the row.
   `server/test/runs-lookup.it.test.ts:100-106`, `server/src/app.ts:82` · 2026-12-06
+
+- **A "secret is absent from the logs" it-test passes vacuously unless you set `LOG_LEVEL=info`.**
+  Under `NODE_ENV=test` the level is `silent`, and `buildApp` then passes `logger: false`, so
+  `app.log.*` are no-ops and spying on them captures nothing. Build the app with
+  `LOG_LEVEL: 'info'`, spy on every `app.log` level, and also assert that an expected line (e.g.
+  `brief: model call`) was captured. `server/src/app.ts`, `server/test/brief.it.test.ts` · 2026-12-14
 
 ## Tool & Library Notes
 

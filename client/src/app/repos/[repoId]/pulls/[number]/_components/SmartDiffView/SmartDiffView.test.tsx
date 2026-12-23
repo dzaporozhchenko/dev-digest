@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, PrFile, SmartDiff } from "@devdigest/shared";
-import type { DiffFindingsApi } from "@/components/diff-viewer";
+import type { DiffFindingsApi, DiffTarget } from "@/components/diff-viewer";
 import prReview from "../../../../../../../../messages/en/prReview.json";
 import shell from "../../../../../../../../messages/en/shell.json";
 import { SmartDiffView } from "./SmartDiffView";
@@ -161,5 +161,42 @@ describe("SmartDiffView", () => {
     expect(screen.queryAllByTestId(/^group-header-/)).toHaveLength(0);
     const paths = screen.getAllByText(/\.(ts|md|yaml)$/).map((el) => el.textContent);
     expect(paths).toEqual(FILES.map((f) => f.path));
+  });
+});
+
+describe("SmartDiffView deep-link target", () => {
+  const view = (smartDiff: SmartDiff | undefined, target: DiffTarget) => (
+    <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+      <SmartDiffView
+        files={FILES}
+        smartDiff={smartDiff}
+        findings={api([])}
+        reviewCount={0}
+        totals={{ files: 5, additions: 1, deletions: 0 }}
+        target={target}
+      />
+    </NextIntlClientProvider>
+  );
+
+  it("AC-30: expands the docs group even when smartDiff arrives after the target; user can collapse again", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const target = { file: "README.md", line: 2 };
+    const { rerender } = render(view(undefined, target));
+    rerender(view(SMART, target));
+    const header = screen.getByTestId("group-header-docs");
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+    expect(within(header.closest("section")!).getByText("added")).toBeTruthy();
+    fireEvent.click(header);
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("AC-30: Original order still finds and opens the target", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(view(SMART, { file: "pnpm-lock.yaml", line: null }));
+    scroll.mockClear();
+    fireEvent.click(screen.getByText("Original order"));
+    const header = screen.getByText("pnpm-lock.yaml").closest('[data-testid="file-header"]');
+    expect(scroll.mock.instances).toContain(header);
   });
 });

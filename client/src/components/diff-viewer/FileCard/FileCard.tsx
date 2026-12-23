@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
-import { AUTO_EXPAND_MAX_LINES } from "../constants";
+import { AUTO_EXPAND_MAX_LINES, TARGET_HIGHLIGHT_MS } from "../constants";
 import { parsePatch, type Line } from "../helpers";
 import {
   buildThreads,
@@ -50,6 +50,7 @@ export function FileCard({
   commenting,
   findings,
   collapsed,
+  focusLine,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
@@ -57,13 +58,21 @@ export function FileCard({
   /** Start collapsed regardless of size (Smart Diff docs / boilerplate groups) —
    *  unless the file has review findings, which open it (as in the prototype). */
   collapsed?: boolean;
+  /** `undefined` → not the deep-link target; `null` → target file without a line. */
+  focusLine?: number | null;
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(() =>
-    collapsed
+    focusLine !== undefined ||
+    (collapsed
       ? (findings?.findings ?? []).some((f) => f.file === file.path)
-      : (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+      : (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES)
   );
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const handled = React.useRef<number | null | undefined>(undefined);
+  // Highlighted target: a line number, "header" (line not rendered / no line) or none.
+  const [lit, setLit] = React.useState<number | "header" | null>(null);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 
   // Group this file's comments into threads, then split into ones we can anchor
@@ -91,13 +100,41 @@ export function FileCard({
     return { matchedFindings: m, unanchored: unmatched, fileFindingCount: forFile.length };
   }, [allFindings, file.path, lines]);
 
+  // Deep link: force open, then scroll + focus + flash once per target.
+  React.useEffect(() => {
+    if (focusLine === undefined) {
+      handled.current = undefined;
+      return;
+    }
+    setOpen(true);
+  }, [focusLine]);
+  React.useEffect(() => {
+    if (focusLine === undefined || !open || handled.current === focusLine) return;
+    handled.current = focusLine;
+    const lineEl =
+      focusLine === null ? null : bodyRef.current?.querySelector<HTMLElement>(`[data-new-line="${focusLine}"]`);
+    const el = lineEl ?? headerRef.current;
+    if (!el) return;
+    el.scrollIntoView({ block: "center" });
+    el.focus({ preventScroll: true });
+    setLit(lineEl ? focusLine : "header");
+    const timer = setTimeout(() => setLit(null), TARGET_HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [focusLine, open, lines]);
+
   const commentCount = commenting
     ? commenting.comments.filter((c) => c.path === file.path).length
     : 0;
 
   return (
     <div style={s.fileCard}>
-      <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
+      <div
+        ref={headerRef}
+        tabIndex={-1}
+        data-testid="file-header"
+        onClick={() => setOpen((o) => !o)}
+        style={lit === "header" ? { ...s.fileHeader, outline: "2px solid var(--accent)", outlineOffset: -2 } : s.fileHeader}
+      >
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
         <span className="mono" style={s.filePath}>
@@ -126,7 +163,7 @@ export function FileCard({
         )}
       </div>
       {open && (
-        <div style={s.fileBody}>
+        <div ref={bodyRef} style={s.fileBody}>
           {lines.length === 0 ? (
             <div style={s.noDiff}>{t("diffViewer.noDiffText")}</div>
           ) : (
@@ -139,6 +176,7 @@ export function FileCard({
                 commenting={commenting}
                 findings={findings}
                 lineFindings={findingsForLine(ln, matchedFindings)}
+                highlighted={lit !== null && lit === ln.newNo}
               />
             ))
           )}

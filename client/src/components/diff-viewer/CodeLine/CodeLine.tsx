@@ -19,6 +19,7 @@ export function CodeLine({
   commenting,
   findings,
   lineFindings = [],
+  highlighted,
 }: {
   ln: Line;
   path: string;
@@ -27,6 +28,8 @@ export function CodeLine({
   /** Findings API + the findings anchored to this very line. */
   findings?: DiffFindingsApi;
   lineFindings?: FindingRecord[];
+  /** Deep-link target flash. */
+  highlighted?: boolean;
 }) {
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -52,7 +55,15 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={marked ? { ...lineRowFor(ln.kind), position: "relative" } : lineRowFor(ln.kind)}>
+      <div
+        data-new-line={ln.newNo ?? undefined}
+        tabIndex={-1}
+        style={{
+          ...lineRowFor(ln.kind),
+          ...(marked ? { position: "relative" as const } : null),
+          ...(highlighted ? { outline: "2px solid var(--accent)", outlineOffset: -2 } : null),
+        }}
+      >
         {sev && <span data-testid="finding-stripe" style={{ ...s.findingStripe, background: sev.c }} />}
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (

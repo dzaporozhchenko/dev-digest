@@ -25,6 +25,14 @@ _Approaches that looked right and failed, with the reason. The highest-value sec
   worktree, or `rm` the symlink before removing the worktree. Recovery: `cd server && pnpm install
   --frozen-lockfile --config.confirmModulesPurge=false` (no TTY otherwise aborts). `scripts/gates.sh` · 2026-12-13
 
+- **Never symlink `node_modules` into *any* throwaway copy of the repo (`git archive` included),
+  not only a worktree.** Supersedes the 2026-12-13 entry's scope. Running pnpm-driven tooling in
+  the copy (`pnpm exec vitest`) relinks the shared `server/node_modules` to the copy's path, so
+  deleting the copy leaves ~365 dangling links in the real package. To compare against a base
+  commit, use `git worktree add` and run a real `pnpm install --frozen-lockfile --offline` inside
+  it. Recovery: `CI=true pnpm install --frozen-lockfile --offline` in the package (`CI=true` avoids
+  the no-TTY abort). `scripts/gates.sh` · 2026-12-15
+
 ## What Works
 
 _Non-obvious approaches that succeeded where the obvious one didn't._

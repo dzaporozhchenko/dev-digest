@@ -35,7 +35,7 @@ flowchart TD
   SETTINGS["/settings/:section<br/>API keys · models"]
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
-  PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments · /pulls/:id/intent · /pulls/:id/blast · /pulls/:id/history<br/>POST /pulls/:id/review · /pulls/:id/intent/derive · /findings/:id/(accept|dismiss)"| API
+  PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments · /pulls/:id/intent · /pulls/:id/blast · /pulls/:id/history · /pulls/:id/brief<br/>POST /pulls/:id/review · /pulls/:id/intent/derive · /pulls/:id/brief/generate · /findings/:id/(accept|dismiss)"| API
   AGENTS -->|"/agents · /agents/:id"| API
   AGENT -->|"/agents/:id/skills · PUT /agents/:id (context_docs) · /repos/:id/context-docs"| API
   SKILLS -->|"/skills · /skills/:id (context_docs) · /skills/import/preview"| API

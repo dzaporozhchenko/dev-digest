@@ -1,11 +1,8 @@
 import type { CSSProperties } from "react";
 
 export const s = {
+  // No frame of its own: IntentCard sits inside the PR Brief card (design "BriefCard").
   box: {
-    border: "1px solid var(--border)",
-    borderRadius: 8,
-    background: "var(--bg-elevated)",
-    padding: 18,
     display: "flex",
     flexDirection: "column",
     gap: 14,

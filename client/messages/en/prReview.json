@@ -74,6 +74,7 @@
     "findingLines": "{count} finding-lines",
     "groupedByRole": "Smart Diff · grouped by role",
     "sectionTitle": "Reviewer-ordered diff",
+    "fileNotInDiff": "File not in this PR’s diff",
     "orderLabel": "File order",
     "smartOrder": "Smart order",
     "originalOrder": "Original order",

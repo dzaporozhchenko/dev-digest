@@ -17,9 +17,10 @@ export function pollDecision(
   data: Pick<OnboardingTourState, "state"> | undefined,
   sinceMs: number | null,
   now: number,
+  timeoutMs = TOUR_POLL_TIMEOUT_MS,
 ): { intervalMs: number | false; timedOut: boolean } {
   if (data?.state !== "generating") return { intervalMs: false, timedOut: false };
-  if (sinceMs == null || now - sinceMs < TOUR_POLL_TIMEOUT_MS) {
+  if (sinceMs == null || now - sinceMs < timeoutMs) {
     return { intervalMs: TOUR_POLL_MS, timedOut: false };
   }
   return { intervalMs: false, timedOut: true };

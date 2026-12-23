@@ -10,6 +10,7 @@ import type { PrFile } from "@/lib/types";
 import { type DiffCommentApi } from "../comments";
 import type { DiffFindingsApi } from "../findings";
 import { s } from "../styles";
+import type { DiffTarget } from "../constants";
 import { FileCard } from "../FileCard";
 
 export function DiffViewer({
@@ -17,6 +18,7 @@ export function DiffViewer({
   commenting,
   findings,
   collapsed,
+  target,
 }: {
   files: PrFile[];
   commenting?: DiffCommentApi;
@@ -24,6 +26,8 @@ export function DiffViewer({
   findings?: DiffFindingsApi;
   /** Start every file card collapsed, regardless of size. */
   collapsed?: boolean;
+  /** Deep-link target: its file card opens, scrolls into view and flashes. */
+  target?: DiffTarget | null;
 }) {
   const t = useTranslations("shell");
   if (!files || files.length === 0) {
@@ -32,7 +36,9 @@ export function DiffViewer({
   return (
     <div style={s.list}>
       {files.map((f, i) => (
-        <FileCard key={i} file={f} commenting={commenting} findings={findings} collapsed={collapsed} />
+        <FileCard key={i} file={f} commenting={commenting} findings={findings} collapsed={collapsed}
+          focusLine={target && target.file === f.path ? target.line : undefined}
+        />
       ))}
     </div>
   );
