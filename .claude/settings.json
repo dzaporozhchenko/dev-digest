@@ -14,5 +14,6 @@
   },
   "env": {
     "ENABLE_TOOL_SEARCH": "true"
-  }
+  },
+  "worktree": { "bgIsolation": "none" }
 }
