@@ -1,0 +1,37 @@
+{
+  "title": "Eval cases",
+  "passing": "{passed} / {total} passing",
+  "runEval": "Run eval",
+  "newCase": "New eval case",
+  "disabledNoCases": "Add at least one eval case to run an eval.",
+  "disabledActive": "An eval run is already in progress.",
+  "startFailed": "Couldn’t start the eval run",
+  "loadFailed": "Couldn’t load eval cases",
+  "retry": "Retry",
+  "empty": "No eval cases yet. Create one from a finding or add it manually.",
+  "help": "Scoring is mechanical: a finding matches an expectation when it is in the same file and its lines overlap. Findings that match no expectation are counted as unlabeled and don’t affect precision.",
+  "case": {
+    "expectation": "{mustFind} must_find · {mustNot} must_not_flag",
+    "never": "never run",
+    "statusPass": "Passed",
+    "statusFail": "Failed",
+    "statusError": "Errored",
+    "statusNever": "Never run",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this case?",
+    "confirm": "Delete",
+    "cancel": "Cancel"
+  },
+  "metrics": {
+    "title": "Eval metrics",
+    "subtitle": "Recall / Precision / Citation on this agent’s eval set",
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation",
+    "passed": "{passed}/{total} passed",
+    "cost": "Cost {cost}",
+    "viewRuns": "View runs →",
+    "empty": "No eval runs yet. Run an eval to see metrics."
+  }
+}

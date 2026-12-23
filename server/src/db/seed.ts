@@ -9,6 +9,7 @@ import {
   TEST_QUALITY_REVIEWER_PROMPT,
   API_CONTRACT_REVIEWER_PROMPT,
 } from './seed-prompts.js';
+import { seedEvalCases } from './seed-evals.js';
 import { API_CONTRACT_SKILLS, TEST_QUALITY_SKILLS, type SeedSkill } from './seed-skills.js';
 
 /** Default provider/model for the built-in reviewer agents. */
@@ -253,6 +254,8 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
   // ---- built-in skills, linked in order to the skill-driven agents ----
   await seedAgentSkills(db, workspaceId, agentIds.get('Test Quality Reviewer')!, TEST_QUALITY_SKILLS);
   await seedAgentSkills(db, workspaceId, agentIds.get('API Contract Reviewer')!, API_CONTRACT_SKILLS);
+
+  await seedEvalCases(db, workspaceId, agentIds.get('Security Reviewer')!);
 
   return { workspaceId, userId };
 }

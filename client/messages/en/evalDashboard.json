@@ -1,0 +1,41 @@
+{
+  "page": {
+    "crumbLab": "Skills Lab",
+    "crumbEval": "Eval Dashboard",
+    "heading": "Eval Dashboard",
+    "subtitle": "Regression harness across all reviewer agents · pick an agent to see its runs",
+    "loadError": "Could not load the eval overview.",
+    "agents": "Agents",
+    "recentRuns": "Recent eval runs · all agents"
+  },
+  "card": {
+    "lastRun": "Last run v{version} · {date} · {passed}/{total} pass",
+    "noRun": "No finished run yet · {count} cases",
+    "recall": "Recall",
+    "precision": "Prec",
+    "citation": "Cite"
+  },
+  "table": {
+    "agent": "Agent",
+    "startedAt": "Started",
+    "version": "Version",
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation",
+    "pass": "Pass",
+    "status": "Status"
+  },
+  "status": {
+    "queued": "Queued",
+    "running": "Running",
+    "done": "Done",
+    "partial": "Partial",
+    "failed": "Failed"
+  },
+  "noRuns": "No eval runs yet.",
+  "empty": {
+    "title": "No eval cases yet",
+    "body": "Accept or dismiss a finding on a pull request, then choose Turn into eval case. Cases appear here once an agent has some.",
+    "cta": "Go to Agents"
+  }
+}

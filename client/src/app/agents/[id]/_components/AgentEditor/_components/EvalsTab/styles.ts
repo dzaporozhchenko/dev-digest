@@ -1,0 +1,37 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  wrap: { maxWidth: 960 } satisfies CSSProperties,
+  head: { display: "flex", alignItems: "center", gap: 10, marginBottom: 16 } satisfies CSSProperties,
+  title: { fontSize: 16, fontWeight: 700 } satisfies CSSProperties,
+  actions: { marginLeft: "auto", display: "flex", gap: 8 } satisfies CSSProperties,
+  help: { fontSize: 12, color: "var(--text-muted)", margin: "10px 0 28px" } satisfies CSSProperties,
+  muted: { fontSize: 12.5, color: "var(--text-muted)" } satisfies CSSProperties,
+  row: {
+    display: "flex",
+    alignItems: "center",
+    gap: 11,
+    padding: "10px 12px",
+    borderRadius: 7,
+    border: "1px solid var(--border)",
+    background: "var(--bg-elevated)",
+    marginBottom: 6,
+  } satisfies CSSProperties,
+  rowMain: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  rowName: { fontSize: 12.5, fontWeight: 600 } satisfies CSSProperties,
+  rowResult: { fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 } satisfies CSSProperties,
+  rowActions: { display: "flex", gap: 2, alignItems: "center" } satisfies CSSProperties,
+  confirmText: { fontSize: 12, color: "var(--crit)", marginRight: 4 } satisfies CSSProperties,
+  metricsBox: {
+    border: "1px solid var(--border)",
+    borderRadius: 10,
+    background: "var(--bg-surface)",
+    padding: "14px 16px",
+    marginBottom: 24,
+  } satisfies CSSProperties,
+  metricsHead: { display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 12 } satisfies CSSProperties,
+  metricsTitle: { fontSize: 14, fontWeight: 700 } satisfies CSSProperties,
+  metricsSub: { fontSize: 12, color: "var(--text-muted)", marginTop: 2 } satisfies CSSProperties,
+  metricsLink: { marginLeft: "auto", fontSize: 12.5, color: "var(--accent)" } satisfies CSSProperties,
+  metricsGrid: { display: "flex", gap: 12, marginBottom: 10 } satisfies CSSProperties,
+} as const;

@@ -71,6 +71,7 @@ flowchart TB
   subgraph Review["Review & runs"]
     intent["intent<br/>/pulls/:id/intent · /pulls/:id/intent/derive"]
     brief["brief<br/>GET /pulls/:id/brief · POST /pulls/:id/brief/generate (202, job brief.generate)"]
+    evalm["eval<br/>GET /findings/:id/eval-draft · /agents/:id/eval-cases (GET, POST) · PUT|DELETE /eval-cases/:id<br/>POST /agents/:id/eval-runs (202, job eval.run) · GET /agents/:id/eval-runs · /eval-runs/:id · /eval/overview"]
     smartDiff["smart-diff<br/>/pulls/:id/smart-diff (files by role, no LLM)"]
     blast["blast<br/>/pulls/:id/blast (repo-intel index, no LLM) · /pulls/:id/history (prior PRs, GitHub)"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id · /runs/:id/(events|trace)"]

@@ -1,0 +1,74 @@
+{
+  "page": {
+    "back": "All agents",
+    "subtitle": "Regression harness · {runs} runs on the {cases}-case set",
+    "crumbLab": "Skills Lab",
+    "crumbEval": "Eval Dashboard",
+    "loadError": "Couldn’t load this agent",
+    "runEval": "Run eval"
+  },
+  "alert": "{metric} dipped {pts}pts on v{version} — compared with v{prev}.",
+  "metrics": {
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation accuracy"
+  },
+  "trend": {
+    "title": "Metric trend",
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation",
+    "empty": "Run the eval at least twice to see a trend."
+  },
+  "disabledNoCases": "Add at least one eval case to run an eval.",
+  "disabledActive": "An eval run is already in progress.",
+  "startFailed": "Couldn’t start the eval run",
+  "runs": {
+    "title": "Recent runs",
+    "selected": "{count} selected",
+    "compare": "Compare",
+    "empty": "No eval runs yet.",
+    "select": "Select run {when}",
+    "progress": "{done}/{total} cases",
+    "cols": {
+      "startedAt": "Started",
+      "status": "Status",
+      "version": "Version",
+      "model": "Model",
+      "dataset": "Dataset",
+      "recall": "Recall",
+      "precision": "Precision",
+      "citation": "Citation",
+      "invalid": "Invalid cit.",
+      "pass": "Pass",
+      "cost": "Cost"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "partial": "Partial",
+      "failed": "Failed"
+    }
+  },
+  "compare": {
+    "title": "Compare runs · v{old} → v{new}",
+    "subtitle": "Metric deltas and system prompt diff between two runs",
+    "loading": "Loading runs…",
+    "failed": "Couldn’t load the runs to compare.",
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation",
+    "cost": "Cost",
+    "invalid": "Invalid citations",
+    "pass": "Pass",
+    "promptDiff": "System prompt diff",
+    "old": "v{version} (old)",
+    "new": "v{version} (new)",
+    "unchanged": "System prompt unchanged",
+    "datasetWarning": "These runs used different case sets ({old} vs {new}); metrics are not directly comparable.",
+    "configChanges": "Config changes",
+    "change": "{field}: {from} → {to}",
+    "close": "Close"
+  }
+}
