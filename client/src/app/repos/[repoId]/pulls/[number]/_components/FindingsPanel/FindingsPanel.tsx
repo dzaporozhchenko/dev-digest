@@ -19,11 +19,13 @@ export function FindingsPanel({
   prId,
   repoFullName,
   headSha,
+  evalEligible,
 }: {
   findings: FindingRecord[];
   prId: string;
   repoFullName?: string | null;
   headSha?: string | null;
+  evalEligible?: boolean;
 }) {
   const t = useTranslations("prReview");
   const action = useFindingAction();
@@ -84,6 +86,7 @@ export function FindingsPanel({
               pending={action.isPending}
               repoFullName={repoFullName}
               headSha={headSha}
+              evalEligible={evalEligible}
               onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
             />
           ))

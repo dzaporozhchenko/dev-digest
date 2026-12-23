@@ -47,6 +47,10 @@ export function DiffTab({ prId, filesCount, additions, deletions, files, canComm
 
   const commentCount = comments?.length ?? 0;
   const findings = React.useMemo(() => latestFindings(reviews), [reviews]);
+  const agentReviewIds = React.useMemo(
+    () => new Set((reviews ?? []).filter((r) => r.agent_id).map((r) => r.id)),
+    [reviews],
+  );
   const reviewCount = React.useMemo(() => (reviews ?? []).filter((r) => r.kind === "review").length, [reviews]);
   const toggleCount = commentCount + findings.length;
 
@@ -77,6 +81,7 @@ export function DiffTab({ prId, filesCount, additions, deletions, files, canComm
         pending={action.isPending}
         repoFullName={repoFullName}
         headSha={headSha}
+        evalEligible={agentReviewIds.has(f.review_id)}
         onAction={(act) => action.mutate({ findingId: f.id, action: act, prId: prId ?? undefined })}
       />
     ),

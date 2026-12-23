@@ -5,6 +5,11 @@ import type { FindingRecord } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
 import { FindingCard } from "./FindingCard";
 
+// Opening the editor is S6's concern; here we only assert it is requested.
+vi.mock("@/components/eval-case-editor", () => ({
+  EvalCaseFromFinding: ({ findingId }: { findingId: string }) => <div>eval-editor:{findingId}</div>,
+}));
+
 afterEach(cleanup);
 
 const FINDING: FindingRecord = {
@@ -56,5 +61,38 @@ describe("FindingCard (smoke, both themes)", () => {
     expect(onAction).toHaveBeenCalledWith("accept");
     fireEvent.click(screen.getByText("Dismiss"));
     expect(onAction).toHaveBeenCalledWith("dismiss");
+  });
+});
+
+describe("FindingCard turn into eval case (AC-1)", () => {
+  const LABEL = "Turn into eval case";
+
+  it("opens the eval editor for an accepted finding from an agent run", () => {
+    // accepted + evalEligible => button visible and opens the editor for this finding
+    renderWithIntl(
+      <FindingCard f={{ ...FINDING, accepted_at: "2026-01-01T00:00:00Z" }} defaultExpanded evalEligible />,
+    );
+    fireEvent.click(screen.getByText(LABEL));
+    expect(screen.getByText("eval-editor:f1")).toBeInTheDocument();
+  });
+
+  it("shows the button for a dismissed finding", () => {
+    // dismissed + evalEligible => button visible
+    renderWithIntl(
+      <FindingCard f={{ ...FINDING, dismissed_at: "2026-01-01T00:00:00Z" }} defaultExpanded evalEligible />,
+    );
+    expect(screen.getByText(LABEL)).toBeInTheDocument();
+  });
+
+  it("hides the button for an undecided finding", () => {
+    // neither accepted nor dismissed => no button
+    renderWithIntl(<FindingCard f={FINDING} defaultExpanded evalEligible />);
+    expect(screen.queryByText(LABEL)).not.toBeInTheDocument();
+  });
+
+  it("hides the button when the finding has no agent", () => {
+    // accepted but not evalEligible (no agent_id) => no button
+    renderWithIntl(<FindingCard f={{ ...FINDING, accepted_at: "2026-01-01T00:00:00Z" }} defaultExpanded />);
+    expect(screen.queryByText(LABEL)).not.toBeInTheDocument();
   });
 });

@@ -17,6 +17,7 @@ import { Container, type ContainerOverrides } from './platform/container.js';
 import { AppError } from './platform/errors.js';
 import { isAllowedHost, isAllowedOrigin } from './platform/local-only.js';
 import { modules } from './modules/index.js';
+import { EvalService } from './modules/eval/service.js';
 import { ReviewService } from './modules/reviews/service.js';
 
 // Attach the DI container to every request/instance.
@@ -83,6 +84,14 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     if (reaped > 0) app.log.info({ reaped }, 'reaped stale running agent_runs on boot');
   } catch (err) {
     app.log.warn({ err: (err as Error).message }, 'stale-run reaping failed (non-fatal)');
+  }
+
+  // Eval runs left queued/running by a dead process → failed 'interrupted' (AC-22).
+  try {
+    const reaped = await new EvalService(container).reapStaleRuns();
+    if (reaped > 0) app.log.info({ reaped }, 'reaped stale eval runs on boot');
+  } catch (err) {
+    app.log.warn({ err: (err as Error).message }, 'stale eval-run reaping failed (non-fatal)');
   }
 
   // Security headers (X-Content-Type-Options, X-Frame-Options, …). The API

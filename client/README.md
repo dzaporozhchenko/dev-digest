@@ -27,7 +27,8 @@ flowchart TD
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
-  AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills · context)"]
+  AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills · context · evals)<br/>?tab=evals"]
+  EVAL["/eval<br/>Eval Dashboard · runs table · compare"]
   SKILLS["/skills<br/>skill grid · editor · import"]
   CONV["/repos/:repoId/conventions<br/>extract · accept/reject/edit · skill modal"]
   CTX["/repos/:repoId/context<br/>project docs · preview · used by"]
@@ -38,6 +39,8 @@ flowchart TD
   PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments · /pulls/:id/intent · /pulls/:id/blast · /pulls/:id/history · /pulls/:id/brief<br/>POST /pulls/:id/review · /pulls/:id/intent/derive · /pulls/:id/brief/generate · /findings/:id/(accept|dismiss)"| API
   AGENTS -->|"/agents · /agents/:id"| API
   AGENT -->|"/agents/:id/skills · PUT /agents/:id (context_docs) · /repos/:id/context-docs"| API
+  AGENT -->|"/agents/:id/eval-cases · /agents/:id/eval-runs · /eval-runs/:id · /eval/overview"| API
+  EVAL -->|"/agents/:id/eval-cases · /agents/:id/eval-runs · /eval-runs/:id · /eval/overview"| API
   SKILLS -->|"/skills · /skills/:id (context_docs) · /skills/import/preview"| API
   CTX -->|"GET /repos/:id/context-docs · …/content?path="| API
   TOUR -->|"GET /repos/:id/onboarding · POST …/onboarding/generate"| API

@@ -18,6 +18,7 @@ import {
   type Category,
 } from "@devdigest/ui";
 import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
+import { EvalCaseFromFinding } from "@/components/eval-case-editor";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "../../../../../../../lib/github-urls";
@@ -31,6 +32,7 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  evalEligible,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -39,9 +41,12 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** The finding came from an agent run, so it can seed an eval case. */
+  evalEligible?: boolean;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
+  const [evalOpen, setEvalOpen] = React.useState(false);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
     repoFullName && headSha
@@ -109,9 +114,15 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {evalEligible && (accepted || dismissed) && (
+              <Button kind="ghost" size="sm" icon="Plus" onClick={() => setEvalOpen(true)}>
+                {t("finding.turnIntoEval")}
+              </Button>
+            )}
           </div>
         </div>
       )}
+      {evalOpen && <EvalCaseFromFinding findingId={f.id} onClose={() => setEvalOpen(false)} />}
     </div>
   );
 }

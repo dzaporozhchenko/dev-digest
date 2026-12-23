@@ -32,4 +32,5 @@ export * from './contracts/mcp-lookups.js';
 export * from './contracts/blast.js';
 export * from './contracts/project-context.js';
 export * from './contracts/onboarding-tour.js';
+export * from './contracts/eval-pipeline.js';
 export * from './adapters.js';
