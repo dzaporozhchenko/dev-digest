@@ -26,7 +26,12 @@ export function Checkbox({
         type="button"
         role="checkbox"
         aria-checked={checked}
-        onClick={() => onChange?.(!checked)}
+        // preventDefault cancels the wrapping <label>'s activation: Safari otherwise re-dispatches the
+        // click to this button after React re-rendered, flipping a checked box straight back on.
+        onClick={(e) => {
+          e.preventDefault();
+          onChange?.(!checked);
+        }}
         style={{
           width: 16,
           height: 16,
@@ -38,7 +43,7 @@ export function Checkbox({
           padding: 0,
         }}
       >
-        {checked && <Icon.Check size={11} style={{ color: "#fff" }} />}
+        {checked && <Icon.Check size={11} style={{ color: "#fff", pointerEvents: "none" }} />}
       </button>
       {label}
     </label>

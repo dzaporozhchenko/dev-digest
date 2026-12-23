@@ -44,6 +44,13 @@ _Approaches that looked right and failed, with the reason. The highest-value sec
   it outside the form; `SkillForm.test.tsx` guards this.
   `client/src/app/skills/_components/SkillForm/SkillForm.tsx` · 2026-11-28
 
+- **A `<button>` inside a `<label>` cannot be unchecked in Safari unless its click calls
+  `preventDefault()`.** WebKit re-dispatches the click via the label after React has re-rendered,
+  so a checked `@devdigest/ui` `Checkbox` flipped straight back on. Chrome and jsdom never show
+  it, so neither tests nor agent-browser catch it. Reproduce with Playwright WebKit
+  (`npx playwright install webkit`); the fix lives in `Checkbox` itself.
+  `client/src/vendor/ui/kit/Checkbox.tsx` · 2026-12-23
+
 ## What Works
 
 _Non-obvious approaches that succeeded where the obvious one didn't._
