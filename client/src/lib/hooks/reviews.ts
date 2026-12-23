@@ -30,6 +30,9 @@ export function usePrActiveRuns(prId: string | null | undefined) {
     queryKey: ["pr-active-runs", prId],
     queryFn: () => api.get<ActiveRun[]>(`/pulls/${prId}/runs/active`),
     enabled: !!prId,
+    // Runs can start outside this tab (MCP server, another tab) — pick them up on
+    // focus; the global default (providers.tsx) disables focus refetch.
+    refetchOnWindowFocus: true,
     refetchInterval: (query) => ((query.state.data?.length ?? 0) > 0 ? 4000 : false),
   });
 }
@@ -42,6 +45,7 @@ export function usePrRuns(prId: string | null | undefined) {
     queryKey: ["pr-runs", prId],
     queryFn: () => api.get<RunSummary[]>(`/pulls/${prId}/runs`),
     enabled: !!prId,
+    refetchOnWindowFocus: true, // see usePrActiveRuns
     refetchInterval: (query) =>
       (query.state.data ?? []).some((r) => r.status === "running") ? 4000 : false,
   });
@@ -53,6 +57,7 @@ export function usePrReviews(prId: string | null | undefined) {
     queryKey: ["reviews", prId],
     queryFn: () => api.get<ReviewRecord[]>(`/pulls/${prId}/reviews`),
     enabled: !!prId,
+    refetchOnWindowFocus: true, // see usePrActiveRuns
   });
 }
 
