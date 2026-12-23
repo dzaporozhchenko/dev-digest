@@ -1,0 +1,9 @@
+# pnpm settings. Not a multi-package workspace — this package is its own root.
+# Install scripts are blocked by default; none of these need to run for dev or tests
+# (esbuild ships prebuilt platform binaries; ssh2/cpu-features are optional native addons).
+onlyBuiltDependencies: []
+ignoredBuiltDependencies:
+  - cpu-features
+  - esbuild
+  - protobufjs
+  - ssh2

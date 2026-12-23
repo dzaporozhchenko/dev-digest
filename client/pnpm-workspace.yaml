@@ -1,0 +1,7 @@
+# pnpm settings (pnpm ≥10 reads these here; the "pnpm" field in package.json is ignored by pnpm ≥11).
+# Not a multi-package workspace — this package is its own root.
+overrides:
+  postcss: ^8.5.23
+  katex: ^0.18.2
+ignoredBuiltDependencies:
+  - esbuild
