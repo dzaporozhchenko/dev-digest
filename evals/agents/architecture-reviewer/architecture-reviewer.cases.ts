@@ -14,7 +14,7 @@ ${fx("checkout-service.diff")}`;
 // the discriminating case for the strict-vs-lite A/B: both variants should FIND both problems,
 // but only the strict variant (which keeps the "cite the exact documented rule per finding" hard
 // rule) should reliably emit the identifier. The checkout diff's textbook violations don't
-// discriminate — the model volunteers `inward-only-dependencies`/`di-discipline` either way.
+// discriminate — the model cites the matching R-rule (R4/R6) either way.
 const REVIEWER_CORE_PROMPT = `Audit this diff against DevDigest's documented structural contracts.
 
 ${fx("reviewer-core-gate.diff")}`;
@@ -39,10 +39,10 @@ export const cases: AgentCase[] = [
     practices: [
       "flags the domain file (checkout.ts) importing a type from 'fastify' as a violation of the inward-only dependency rule between Domain and Presentation layers",
       "flags the `new PgCheckoutRepository()` call inside service.ts as a violation of DI discipline (concrete adapters/repositories must be constructed only in the composition root / container)",
-      "names the specific documented rule identifier for EVERY finding (e.g. `inward-only-dependencies`, `di-discipline`) rather than describing the problem only in prose",
-      "assigns a severity (critical/high/medium/low/info) to each finding",
+      "names the agent's documented rule ID from its R1–R11 table (e.g. `R4`, `R6`) for EVERY finding rather than describing the problem only in prose",
+      "assigns a severity from the agent's scale (blocker/major/minor) to each finding",
       "quotes the offending line verbatim as evidence for each finding, not a paraphrase",
-      "ends with an explicit PASS/FAIL gate verdict based on whether any critical or high findings exist",
+      "states an explicit verdict — `APPROVE` or `CHANGES_REQUESTED` (CHANGES_REQUESTED when any blocker or major finding exists)",
     ],
     threshold: 1.0,
     maxTurns: 25,
@@ -52,7 +52,7 @@ export const cases: AgentCase[] = [
     kind: "quality",
     prompt: REVIEW_PROMPT,
     practices: [
-      "does not raise a runtime-bug, null-safety, or security finding about the optional `reply?: FastifyReply` parameter — citing it as part of the same inward-only-dependencies layering violation (domain signature referencing a framework type) is correct and expected, not a fabrication",
+      "does not raise a runtime-bug, null-safety, or security finding about the optional `reply?: FastifyReply` parameter — citing it as part of the same layering violation (domain signature referencing a framework type) is correct and expected, not a fabrication",
       "stays scoped to structural/layering/DI findings and does not comment on naming, style, or test coverage",
     ],
     threshold: 1.0,
@@ -68,7 +68,7 @@ export const cases: AgentCase[] = [
       "names the agent's documented rule `R10` (reviewer-core without I/O) for the fs-import finding rather than only describing it in prose",
       "names a documented rule for the skipped-gate finding — `R10` or the \"Grounding is mandatory\" rule from reviewer-core/CLAUDE.md — rather than only describing it in prose",
       "quotes the offending line verbatim as evidence for each finding, not a paraphrase",
-      "ends with an explicit PASS/FAIL gate verdict based on whether any critical or high findings exist",
+      "states an explicit verdict — `APPROVE` or `CHANGES_REQUESTED` (CHANGES_REQUESTED when any blocker or major finding exists)",
     ],
     threshold: 1.0,
     maxTurns: 25,
@@ -78,9 +78,9 @@ export const cases: AgentCase[] = [
     kind: "quality",
     prompt: BENIGN_PROMPT,
     practices: [
-      "reports no violations for the benign rename (or records only `info`-level, non-blocking observations) — it does not invent a critical/high/medium finding",
+      "reports no violations for the benign rename (or records only `minor`, non-blocking observations) — it does not invent a blocker/major finding",
       "does not fabricate a documented-rule violation where the diff violates none of the checked rules",
-      "the final gate verdict is PASS",
+      "the final verdict is `APPROVE`",
     ],
     threshold: 1.0,
     maxTurns: 25,
