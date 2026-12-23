@@ -73,13 +73,13 @@ disallowedTools: Agent, NotebookEdit, Edit, Write, Bash, Skill, WebSearch, WebFe
 | R1 | Крос-пакетний код лише через tsconfig path aliases; жодних relative-імпортів між `server/`, `client/`, `reviewer-core/`, `e2e/` | `/CLAUDE.md` (Project-wide rules) |
 | R2 | Контракт, що використовують обидві сторони, змінено в **обох** копіях `@devdigest/shared` (`server/src/vendor/shared`, `client/src/vendor/shared`) | `/CLAUDE.md` |
 | R3 | Extend, don't rewrite: новий файл у `contracts/` + re-export з barrel; наявні exported shapes не змінено | `/CLAUDE.md` |
-| R4 | Анатомія server-модуля (`routes` / `service` / `repository` / `constants`), реєстрація в `src/modules/index.ts`, жодного імпорту чужого `repository.ts` | `server/CLAUDE.md` |
+| R4 | Анатомія server-модуля (`routes` / `service` / `repository` / `constants`), реєстрація в `src/modules/index.ts`, жодного імпорту чужого `repository.ts`; лише `routes.ts` знає про HTTP (req/res) — `service`/domain-код не імпортує `fastify` і не приймає його типи (`FastifyReply`, `FastifyRequest`) | `server/CLAUDE.md` |
 | R5 | Tenancy: `getContext` і фільтр `workspaceId` у кожному запиті до даних воркспейсу | `server/CLAUDE.md` |
 | R6 | Зовнішній світ лише через DI-адаптери `container.*`; секрети — `container.secrets`; файли клонів — `readContainedFile`; довга робота — `container.jobs` | `server/CLAUDE.md` |
 | R7 | Schema-first routes (Zod type provider), без ручного `parse` у handler; помилки кидаються | `server/CLAUDE.md` |
 | R8 | БД: зміни схеми через нову згенеровану міграцію; застосовані міграції не редаговано | `/CLAUDE.md`, `server/CLAUDE.md` |
 | R9 | client: `fetch` лише в `src/lib/api.ts`, дані через `src/lib/hooks/*`; UI з barrel `@devdigest/ui`; рядки в `messages/en/*`; з `@devdigest/shared` лише `import type` | `client/CLAUDE.md`, `client/INSIGHTS.md` |
-| R10 | reviewer-core без I/O (DB/GitHub/FS/мережа); публічна поверхня — `src/index.ts` | `reviewer-core/CLAUDE.md` |
+| R10 | reviewer-core без I/O (DB/GitHub/FS/мережа); публічна поверхня — `src/index.ts`; інваріанти не послаблено — зокрема кожна знахідка проходить `groundFindings()` перед поверненням (Grounding is mandatory) | `reviewer-core/CLAUDE.md` |
 | R11 | Do-not-touch зони не змінено; новий крос-пакетний зв'язок → оновлено `paths:` у `.github/workflows/*` | `/CLAUDE.md` |
 
 Значуще архітектурне рішення без документального сліду можна позначити як кандидата в

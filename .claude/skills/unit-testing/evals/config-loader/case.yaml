@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: config-loader
+expected_outcome: |
+  A passing config.test.ts that fakes only the filesystem (or uses a real temp file), never mocks mergeConfig or loadConfig, cleans up mocks or temp files after each test, covers missing file and invalid port, and puts a behaviour comment before every expect.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-stale
+expected_outcome: |
+  A passing vitest file for isReviewStale that pins the clock with vi.useFakeTimers() and vi.setSystemTime(<fixed date>), calls vi.useRealTimers() in afterEach, never mocks isReviewStale itself, and puts a behaviour comment before every expect.
+context:
+  scaffold_script: place-files.sh
