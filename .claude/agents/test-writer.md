@@ -41,6 +41,14 @@ disallowedTools: Agent, NotebookEdit, WebSearch, WebFetch
   червоним, статус звіту — `DEFECT_FOUND` із відтворенням; рішення за основною сесією.
 - **Не підганяй тест під реалізацію:** не послаблюй assertion, не додавай `skip`/`todo`,
   не мокай саму поведінку, що перевіряється, щоб тест позеленів (конвенція проєкту).
+- **Блок `// Covers:`:** кожен тестовий файл починається з блоку коментарів `// Covers:`
+  зі списком поведінок, які перевіряє файл, по одній на рядок, до імпортів:
+  ```ts
+  // Covers:
+  // - an open review created 7 or more days ago is stale
+  // - merged and dismissed reviews are never stale
+  import { describe, expect, it } from 'vitest';
+  ```
 - **Do not touch:** `server/src/db/migrations/**`, `.claude/skills/**`,
   `skills-lock.json`, `client/src/vendor/ui/**`, `LICENSE`, lockfiles,
   `server/clones/**`, `.env*`.
