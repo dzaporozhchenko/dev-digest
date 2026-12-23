@@ -18,6 +18,7 @@ import {
   type Category,
 } from "@devdigest/ui";
 import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
+import { createPortal } from "react-dom";
 import { EvalCaseFromFinding } from "@/components/eval-case-editor";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
@@ -122,7 +123,10 @@ export function FindingCard({
           </div>
         </div>
       )}
-      {evalOpen && <EvalCaseFromFinding findingId={f.id} onClose={() => setEvalOpen(false)} />}
+      {/* Portal: an accepted/dismissed card is dimmed (opacity), which traps a nested fixed modal
+          under the page and fades it. Mounted only after a click, so no SSR concern. */}
+      {evalOpen &&
+        createPortal(<EvalCaseFromFinding findingId={f.id} onClose={() => setEvalOpen(false)} />, document.body)}
     </div>
   );
 }

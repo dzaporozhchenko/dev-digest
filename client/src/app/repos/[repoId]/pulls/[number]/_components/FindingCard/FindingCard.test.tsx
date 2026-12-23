@@ -69,11 +69,14 @@ describe("FindingCard turn into eval case (AC-1)", () => {
 
   it("opens the eval editor for an accepted finding from an agent run", () => {
     // accepted + evalEligible => button visible and opens the editor for this finding
-    renderWithIntl(
+    const { container } = renderWithIntl(
       <FindingCard f={{ ...FINDING, accepted_at: "2026-01-01T00:00:00Z" }} defaultExpanded evalEligible />,
     );
     fireEvent.click(screen.getByText(LABEL));
-    expect(screen.getByText("eval-editor:f1")).toBeInTheDocument();
+    const editor = screen.getByText("eval-editor:f1");
+    expect(editor).toBeInTheDocument();
+    // portalled out of the (dimmed) card, so the modal is not trapped under the page
+    expect(container.contains(editor)).toBe(false);
   });
 
   it("shows the button for a dismissed finding", () => {
