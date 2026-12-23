@@ -23,52 +23,15 @@
     "confirm": "Delete",
     "cancel": "Cancel"
   },
-  "runs": {
-    "title": "Recent runs",
-    "selected": "{count} selected",
-    "compare": "Compare",
-    "empty": "No eval runs yet.",
-    "select": "Select run {when}",
-    "progress": "{done}/{total} cases",
-    "cols": {
-      "startedAt": "Started",
-      "status": "Status",
-      "version": "Version",
-      "model": "Model",
-      "dataset": "Dataset",
-      "recall": "Recall",
-      "precision": "Precision",
-      "citation": "Citation",
-      "invalid": "Invalid cit.",
-      "pass": "Pass",
-      "cost": "Cost"
-    },
-    "status": {
-      "queued": "Queued",
-      "running": "Running",
-      "done": "Done",
-      "partial": "Partial",
-      "failed": "Failed"
-    }
-  },
-  "compare": {
-    "title": "Compare runs · v{old} → v{new}",
-    "subtitle": "Metric deltas and system prompt diff between two runs",
-    "loading": "Loading runs…",
-    "failed": "Couldn’t load the runs to compare.",
+  "metrics": {
+    "title": "Eval metrics",
+    "subtitle": "Recall / Precision / Citation on this agent’s eval set",
     "recall": "Recall",
     "precision": "Precision",
     "citation": "Citation",
-    "cost": "Cost",
-    "invalid": "Invalid citations",
-    "pass": "Pass",
-    "promptDiff": "System prompt diff",
-    "old": "v{version} (old)",
-    "new": "v{version} (new)",
-    "unchanged": "System prompt unchanged",
-    "datasetWarning": "These runs used different case sets ({old} vs {new}); metrics are not directly comparable.",
-    "configChanges": "Config changes",
-    "change": "{field}: {from} → {to}",
-    "close": "Close"
+    "passed": "{passed}/{total} passed",
+    "cost": "Cost {cost}",
+    "viewRuns": "View runs →",
+    "empty": "No eval runs yet. Run an eval to see metrics."
   }
 }

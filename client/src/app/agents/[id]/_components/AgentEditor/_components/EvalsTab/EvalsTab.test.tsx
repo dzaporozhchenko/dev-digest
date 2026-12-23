@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { Agent } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/evalsTab.json";
@@ -8,14 +8,12 @@ import messages from "../../../../../../../../messages/en/evalsTab.json";
 const startMutate = vi.fn();
 let cases: unknown[] = [];
 let runs: unknown[] = [];
-const details: Record<string, unknown> = {};
 
 vi.mock("@/lib/hooks/eval", () => ({
   useEvalCases: () => ({ data: cases, isLoading: false, isError: false }),
   useEvalRuns: () => ({ data: runs }),
   useStartEvalRun: () => ({ mutate: startMutate, isPending: false }),
   useDeleteEvalCase: () => ({ mutate: vi.fn(), isPending: false }),
-  useEvalRun: (id: string) => ({ data: details[id], isError: false }),
 }));
 vi.mock("@/components/eval-case-editor", () => ({ EvalCaseEditor: () => <div>editor</div> }));
 
@@ -45,11 +43,6 @@ const mkRun = (id: string, over: Record<string, unknown> = {}) => ({
   cost_usd: 0.1,
   ...over,
 });
-const detail = (id: string, prompt: string, over: Record<string, unknown> = {}) => ({
-  ...mkRun(id, over),
-  config: { provider: "openai", model: "m", system_prompt: prompt, strategy: "single", skills: [] },
-});
-
 function renderTab() {
   render(
     <NextIntlClientProvider locale="en" messages={{ evalsTab: messages }}>
@@ -102,7 +95,6 @@ describe("EvalsTab", () => {
     renderTab();
     // active run blocks start and shows progress
     expect((screen.getByRole("button", { name: "Run eval" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("1/3 cases")).toBeTruthy();
     cleanup();
     runs = [];
     renderTab();
@@ -111,70 +103,27 @@ describe("EvalsTab", () => {
     expect(startMutate).toHaveBeenCalledTimes(1);
   });
 
-  it("AC-33: renders — for unavailable metrics", () => {
-    runs = [mkRun("1")];
+  it("metrics: shows latest run values, deltas vs previous scored run, pass count, cost and link", () => {
+    // newest first; the failed run is skipped when picking latest/previous
+    runs = [
+      mkRun("3", { status: "failed" }),
+      mkRun("2", { recall: 0.8, precision: 0.9, citation_rate: 0.95, passed: 2, cost_usd: 0.25 }),
+      mkRun("1", { recall: 0.6, precision: 0.95, citation_rate: 0.95 }),
+    ];
     renderTab();
-    // citation_rate null → em dash
-    expect(screen.getByText("—")).toBeTruthy();
-    expect(screen.getByText("50%")).toBeTruthy();
+    // latest done run: recall 80 (+0.20 vs 60), precision dropped 0.05
+    expect(screen.getByText("RECALL").parentElement!.parentElement!.textContent).toContain("0.20");
+    expect(screen.getByText("PRECISION").parentElement!.parentElement!.textContent).toContain("0.05");
+    expect(screen.getByText(/2\/3 passed/).textContent).toContain("$0.25");
+    // links to the runs page
+    expect(screen.getByRole("link", { name: "View runs →" }).getAttribute("href")).toBe("/eval/ag1");
   });
 
-  it("AC-36: Compare enabled only for exactly two terminal runs", () => {
-    runs = [mkRun("1"), mkRun("2"), mkRun("3", { status: "failed" })];
+  it("metrics: shows an empty state when there is no scored run", () => {
+    runs = [mkRun("1", { status: "running" })];
     renderTab();
-    const compare = screen.getByRole("button", { name: "Compare" }) as HTMLButtonElement;
-    const pick = (n: number) => fireEvent.click(screen.getAllByRole("checkbox")[n]!);
-    // 0 selected
-    expect(compare.disabled).toBe(true);
-    pick(0);
-    // 1 selected
-    expect(compare.disabled).toBe(true);
-    pick(1);
-    // 2 terminal selected, label shown
-    expect(screen.getByText("2 selected")).toBeTruthy();
-    expect(compare.disabled).toBe(false);
-    pick(1);
-    pick(2);
-    // a failed run disables compare
-    expect(compare.disabled).toBe(true);
-  });
-
-  it("AC-37/38/39: compare modal shows deltas, prompt diff, config changes and dataset warning", () => {
-    runs = [mkRun("1"), mkRun("2")];
-    details["1"] = detail("1", "line1\nold", { recall: 0.5, cost_usd: 0.1, dataset_version: "d1" });
-    details["2"] = detail("2", "line1\nnew", { recall: 0.7, cost_usd: 0.2, dataset_version: "d2", model: "m2" });
-    (details["2"] as { config: { model: string } }).config.model = "m2";
-    renderTab();
-    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
-    fireEvent.click(screen.getAllByRole("checkbox")[1]!);
-    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
-    const dlg = within(screen.getByRole("dialog"));
-    // title old → new
-    expect(dlg.getByText("Compare runs · v1 → v2")).toBeTruthy();
-    // recall improved by 20pt; cost up $0.10
-    expect(dlg.getByText("+20pt")).toBeTruthy();
-    expect(dlg.getByText("+$0.10")).toBeTruthy();
-    // unavailable citation → no delta text beyond the three present
-    expect(dlg.getAllByText(/pt$/)).toHaveLength(2);
-    // removed/added lines
-    expect(dlg.getByText("- old").closest("[data-diff]")!.getAttribute("data-diff")).toBe("del");
-    expect(dlg.getByText("+ new").closest("[data-diff]")!.getAttribute("data-diff")).toBe("add");
-    // model change listed
-    expect(dlg.getByText("model: m → m2")).toBeTruthy();
-    // different datasets warn
-    expect(dlg.getByRole("alert").textContent).toContain("d1 vs d2");
-  });
-
-  it("AC-38: shows 'System prompt unchanged' for equal prompts", () => {
-    runs = [mkRun("1"), mkRun("2")];
-    details["1"] = detail("1", "same");
-    details["2"] = detail("2", "same");
-    renderTab();
-    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
-    fireEvent.click(screen.getAllByRole("checkbox")[1]!);
-    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
-    // equal prompt → unchanged note, no alert (same dataset)
-    expect(screen.getByText("System prompt unchanged")).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
+    // no tiles, only the empty hint
+    expect(screen.getByText(/No eval runs yet/)).toBeTruthy();
+    expect(screen.queryByText("RECALL")).toBeNull();
   });
 });

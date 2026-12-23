@@ -8,9 +8,8 @@ import { EvalCaseEditor } from "@/components/eval-case-editor";
 import { useDeleteEvalCase, useEvalCases, useEvalRuns, useStartEvalRun } from "@/lib/hooks/eval";
 import { notify } from "@/lib/toast";
 import { EvalCaseRow } from "./_components/EvalCaseRow";
-import { RunsTable } from "./_components/RunsTable";
-import { CompareRunsModal } from "./_components/CompareRunsModal";
-import { isActive } from "./helpers";
+import { EvalMetrics } from "./_components/EvalMetrics";
+import { isActive } from "@/lib/eval-metrics";
 import { s } from "./styles";
 
 type EditorState = { evalCase?: AgentEvalCase } | null;
@@ -22,8 +21,6 @@ export function EvalsTab({ agent }: { agent: Agent }) {
   const start = useStartEvalRun(agent.id);
   const del = useDeleteEvalCase();
   const [editor, setEditor] = useState<EditorState>(null);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [comparing, setComparing] = useState(false);
 
   const list = cases.data ?? [];
   const runList = runs.data ?? [];
@@ -32,11 +29,9 @@ export function EvalsTab({ agent }: { agent: Agent }) {
   // Disabled reason doubles as the tooltip (AC-35).
   const disabledReason = list.length === 0 ? t("disabledNoCases") : active ? t("disabledActive") : undefined;
 
-  const toggle = (id: string) =>
-    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-
   return (
     <div style={s.wrap}>
+      <EvalMetrics agentId={agent.id} runs={runList} />
       <div style={s.head}>
         <h2 style={s.title}>{t("title")}</h2>
         {/* "0 / N passing" before any run reads as N failures — show only once a case has a result. */}
@@ -83,8 +78,6 @@ export function EvalsTab({ agent }: { agent: Agent }) {
       )}
       <p style={s.help}>{t("help")}</p>
 
-      <RunsTable runs={runList} selected={selected} onToggle={toggle} onCompare={() => setComparing(true)} />
-
       {editor && (
         <EvalCaseEditor
           agentId={agent.id}
@@ -94,9 +87,6 @@ export function EvalsTab({ agent }: { agent: Agent }) {
           onSaved={() => setEditor(null)}
           onOpenExisting={(id) => setEditor({ evalCase: list.find((c) => c.id === id) })}
         />
-      )}
-      {comparing && selected.length === 2 && (
-        <CompareRunsModal runIds={[selected[0]!, selected[1]!]} onClose={() => setComparing(false)} />
       )}
     </div>
   );

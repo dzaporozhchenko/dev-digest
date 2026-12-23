@@ -3,7 +3,8 @@
 import { useTranslations } from "next-intl";
 import { Badge, Button, Checkbox } from "@devdigest/ui";
 import type { EvalRunSummary } from "@devdigest/shared";
-import { canCompare, isActive, pct, usd } from "../../helpers";
+import { isActive, pct, usd } from "@/lib/eval-metrics";
+import { canCompare } from "../../helpers";
 import { s } from "../../styles";
 
 const COLS = ["startedAt", "status", "version", "model", "dataset", "recall", "precision", "citation", "invalid", "pass", "cost"] as const;
@@ -19,7 +20,7 @@ export function RunsTable({
   onToggle: (id: string) => void;
   onCompare: () => void;
 }) {
-  const t = useTranslations("evalsTab.runs");
+  const t = useTranslations("evalAgent.runs");
   const chosen = runs.filter((r) => selected.includes(r.id));
   return (
     <section>

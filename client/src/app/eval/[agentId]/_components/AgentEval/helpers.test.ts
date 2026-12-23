@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { EvalConfigSnapshot, EvalRunSummary } from "@devdigest/shared";
-import { canCompare, configChanges, delta, lineDiff, tone } from "./helpers";
+import { canCompare, configChanges, lineDiff } from "./helpers";
 
 describe("lineDiff", () => {
   it("marks removed lines del and added lines add, keeping common lines", () => {
@@ -16,21 +16,6 @@ describe("lineDiff", () => {
   it("returns only same lines for equal input", () => {
     // equal prompts produce no add/del
     expect(lineDiff("a\nb", "a\nb").every((l) => l.type === "same")).toBe(true);
-  });
-});
-
-describe("delta / tone", () => {
-  it("yields no delta when either side is unavailable", () => {
-    // null on either side → null
-    expect(delta(null, 0.5)).toBeNull();
-    expect(delta(0.5, null)).toBeNull();
-  });
-
-  it("treats higher cost as bad and higher recall as good", () => {
-    // direction depends on higherIsBetter
-    expect(tone(0.1, true)).toBe("good");
-    expect(tone(0.1, false)).toBe("bad");
-    expect(tone(null, true)).toBe("flat");
   });
 });
 

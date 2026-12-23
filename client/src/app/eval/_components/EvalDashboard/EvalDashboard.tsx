@@ -1,4 +1,4 @@
-/* EvalDashboard — /eval: per-agent latest-metric cards (→ agent editor Evals tab)
+/* EvalDashboard — /eval: per-agent latest-metric cards (→ /eval/[agentId])
    and the 20 most recent eval runs across all agents with status badges. */
 "use client";
 
@@ -64,7 +64,7 @@ export function EvalDashboard() {
               {agents.map((a) => {
                 const r = a.latest_run;
                 return (
-                  <Link key={a.agent_id} href={`/agents/${a.agent_id}?tab=evals`} style={s.card}>
+                  <Link key={a.agent_id} href={`/eval/${a.agent_id}`} style={s.card}>
                     <span style={s.cardIcon}>
                       <Icon.Cpu size={20} />
                     </span>

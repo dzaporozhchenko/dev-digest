@@ -60,14 +60,14 @@ function renderView(data: EvalOverview) {
 }
 
 describe("EvalDashboard", () => {
-  it("shows an agent card with latest metrics linking to the agent's Evals tab", () => {
+  it("shows an agent card with latest metrics linking to the agent's eval page", () => {
     renderView({
       agents: [{ agent_id: "a1", name: "Security Reviewer", model: "gpt-4.1", case_count: 20, latest_run: run({}) }],
       recent_runs: [],
     });
-    // The whole card is a link into the agent editor's Evals tab.
+    // The whole card is a link to /eval/<agentId>.
     const card = screen.getByRole("link", { name: /Security Reviewer/ });
-    expect(card).toHaveAttribute("href", "/agents/a1?tab=evals");
+    expect(card).toHaveAttribute("href", "/eval/a1");
     expect(within(card).getByText("gpt-4.1")).toBeInTheDocument();
     expect(within(card).getByText(/Last run v7 · .* · 17\/20 pass/)).toBeInTheDocument();
     // Metrics come from the latest run, rounded to whole percents.
@@ -116,5 +116,6 @@ describe("Eval Dashboard nav (AC-40)", () => {
     const items = NAV.flatMap((g: { items: { key: string; href?: string }[] }) => g.items);
     expect(items.find((i) => i.key === "eval")?.href).toBe("/eval");
     expect(activeKeyFor("/eval")).toBe("eval");
+    expect(activeKeyFor("/eval/a1")).toBe("eval");
   });
 });

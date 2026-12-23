@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { Button, Modal } from "@devdigest/ui";
 import type { EvalRunDetail } from "@devdigest/shared";
 import { useEvalRun } from "@/lib/hooks/eval";
-import { configChanges, delta, lineDiff, pct, tone, usd } from "../../helpers";
+import { delta, pct, tone, usd } from "@/lib/eval-metrics";
+import { configChanges, lineDiff } from "../../helpers";
 import { s, TONE_COLOR } from "../../styles";
 
 function MetricCard({
@@ -39,7 +40,7 @@ function MetricCard({
 const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "±");
 
 function Body({ a, b }: { a: EvalRunDetail; b: EvalRunDetail }) {
-  const t = useTranslations("evalsTab.compare");
+  const t = useTranslations("evalAgent.compare");
   const dRecall = delta(a.recall, b.recall);
   const dPrec = delta(a.precision, b.precision);
   const dCit = delta(a.citation_rate, b.citation_rate);
@@ -64,7 +65,7 @@ function Body({ a, b }: { a: EvalRunDetail; b: EvalRunDetail }) {
           oldText={usd(a.cost_usd)}
           newText={usd(b.cost_usd)}
           d={dCost}
-          deltaText={dCost == null ? "" : `${sign(dCost)}$${Math.abs(dCost).toFixed(2)}`}
+          deltaText={dCost == null ? "" : `${sign(dCost)}${usd(Math.abs(dCost))}`}
           higherIsBetter={false}
         />
       </div>
@@ -109,7 +110,7 @@ function Body({ a, b }: { a: EvalRunDetail; b: EvalRunDetail }) {
 }
 
 export function CompareRunsModal({ runIds, onClose }: { runIds: [string, string]; onClose: () => void }) {
-  const t = useTranslations("evalsTab.compare");
+  const t = useTranslations("evalAgent.compare");
   const r0 = useEvalRun(runIds[0]);
   const r1 = useEvalRun(runIds[1]);
   const loaded = r0.data && r1.data;
